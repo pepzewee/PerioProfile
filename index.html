@@ -230,6 +230,125 @@ const DB={db:null,ok:false,
 let saveT;
 function save(){try{const ep=view&&view.page==='patient'&&P();if(ep){ep.updated=Date.now();if(isMountTab()){const lm=curMount(ep);if(lm)ep.lastView={tab:view.tab,mount:lm.id}}}}catch(e){}histSnap();clearTimeout(saveT);setSaved('Saving…');saveT=setTimeout(async()=>{const ok=await DB.set('kv','state',S);setSaved(ok?'Saved':'Not saved (storage unavailable)')},350)}
 
+/* ============ Google Drive sync (private app folder in the user's own Drive) ============ */
+const GD=(()=>{
+const CID='504571131376-io79amnkpsqfkthood60ual2mn8n9alr.apps.googleusercontent.com';
+const SCOPE='https://www.googleapis.com/auth/drive.appdata';
+const ORIGIN='https://pepzewee.github.io';
+const API='https://www.googleapis.com/drive/v3',UP='https://www.googleapis.com/upload/drive/v3';
+let tok=null,tokExp=0,busy=false,pending=false,timer=null,applying=false,status='',prog='',errMsg='';
+let meta={localMod:0,syncedMod:0,last:0};
+const rawSet=DB.set.bind(DB);
+const on=()=>{try{return localStorage.getItem('pp-gd')==='1'}catch(e){return false}};
+const valid=()=>!!tok&&Date.now()<tokExp-60000;
+function label(){if(!on())return '☁ Drive';if(busy)return '☁ '+(prog||'…');if(status==='err')return '☁ ⚠';if(!valid())return '☁ Sign in';return meta.localMod>meta.syncedMod?'☁ …':'☁ ✓'}
+function text(){if(!on())return 'Not connected.';if(busy)return 'Syncing… '+prog;if(status==='err')return 'Last sync failed: '+errMsg;if(!valid())return 'Connected earlier. Tap the ☁ button (top bar) to sign in and sync.';return meta.last?'Synced. Last sync '+new Date(meta.last).toLocaleString()+(meta.localMod>meta.syncedMod?' (changes waiting)':''):'Connected.'}
+function refresh(){const b=$('#gdb');if(b){b.textContent=label();b.title=text()}const e=$('#gdst');if(e)e.textContent=text()}
+function set(s,p,m){status=s;prog=p||'';if(m)errMsg=m;refresh()}
+let gisP=null;
+function loadGIS(){if(window.google&&google.accounts&&google.accounts.oauth2)return Promise.resolve();if(gisP)return gisP;gisP=new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.onload=()=>res();s.onerror=()=>{gisP=null;rej(new Error('Could not load Google sign-in (are you online?)'))};document.head.appendChild(s)});return gisP}
+function getToken(){
+  if(valid())return Promise.resolve(tok);
+  return loadGIS().then(()=>new Promise((res,rej)=>{
+    const c=google.accounts.oauth2.initTokenClient({client_id:CID,scope:SCOPE,
+      callback:r=>{if(r.error)return rej(new Error(r.error_description||r.error));tok=r.access_token;tokExp=Date.now()+(+r.expires_in||3600)*1000;res(tok)},
+      error_callback:e=>rej(new Error('Sign-in was cancelled or blocked ('+((e&&e.type)||'error')+'). Allow pop-ups for this site and try again.'))});
+    c.requestAccessToken();
+  }));
+}
+async function api(url,opt){
+  const o=opt||{};const r=await fetch(url,Object.assign({},o,{headers:Object.assign({Authorization:'Bearer '+tok},o.headers||{})}));
+  if(r.status===401){tok=null;throw new Error('Google session expired. Tap the ☁ button again.')}
+  if(!r.ok){let t='';try{t=await r.text()}catch(e){}throw new Error('Drive error '+r.status+' '+t.slice(0,160))}
+  return r;
+}
+async function list(){const out=[];let pt='';do{const u=API+'/files?spaces=appDataFolder&pageSize=1000&fields='+encodeURIComponent('nextPageToken,files(id,name)')+(pt?'&pageToken='+encodeURIComponent(pt):'');const j=await(await api(u)).json();out.push(...(j.files||[]));pt=j.nextPageToken||''}while(pt);return out}
+async function download(id){return (await api(API+'/files/'+id+'?alt=media')).text()}
+async function remove(id){await api(API+'/files/'+id,{method:'DELETE'})}
+async function put(name,txt,id){
+  if(id){await api(UP+'/files/'+id+'?uploadType=media',{method:'PATCH',headers:{'Content-Type':'text/plain; charset=UTF-8'},body:txt});return id}
+  const b='pp'+uid()+uid();
+  const body='--'+b+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify({name,parents:['appDataFolder']})+'\r\n--'+b+'\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\n'+txt+'\r\n--'+b+'--';
+  return (await (await api(UP+'/files?uploadType=multipart&fields=id',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+b},body})).json()).id;
+}
+function normalize(st){st.settings=Object.assign({clinic:'',cur:'฿',num:'FDI'},st.settings||{});st.clinics=st.clinics||[];st.patients=st.patients||[];st.patients.forEach(p=>{p.charts=p.charts||[];p.plan=p.plan||[];p.images=p.images||[];p.mounts=p.mounts||[];p.med=p.med||{}});return st}
+async function applyRemote(rdoc){
+  applying=true;
+  try{
+    clearTimeout(saveT);S=normalize(rdoc.state);
+    await rawSet('kv','state',S);
+    meta.localMod=meta.syncedMod=rdoc.mod;
+    histInit();view={page:'list',pid:null,tab:'info',q:''};ui={chartId:null,mountId:null,selImg:null};closeModal();render();
+  }finally{applying=false}
+}
+function conflict(rdoc){return new Promise(res=>{
+  const d=modal(`<h2>Two different versions</h2><p style="margin-top:0">This device and Google Drive both have changes since the last sync.<br>Drive copy: ${rdoc.state.patients.length} patient(s), saved ${esc(new Date(rdoc.mod).toLocaleString())}.<br>This device: ${S.patients.length} patient(s).</p><div class="btns"><button class="btn" data-x="cancel">Cancel</button><button class="btn" data-x="down">Use Drive copy</button><button class="btn danger" data-x="up">Use this device</button></div>`);
+  const iv=setInterval(()=>{if(!d.isConnected){clearInterval(iv);res('cancel')}},300);
+  d.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b)return;clearInterval(iv);closeModal();res(b.dataset.x)});
+})}
+async function run(){
+  const files=await list();
+  const sf=files.find(f=>f.name==='state.json');
+  const imgs={};files.forEach(f=>{if(f.name.startsWith('img_'))imgs[f.name.slice(4)]=f.id});
+  let rdoc=null;
+  if(sf){let t=await download(sf.id);try{rdoc=JSON.parse(t)}catch(e){throw new Error('The data file on Drive is unreadable')}t=null;
+    if(!rdoc||rdoc.app!=='PerioProfile'||!rdoc.state)throw new Error('The data file on Drive is not a PerioProfile file')}
+  const lDirty=meta.localMod>meta.syncedMod,rNew=!!rdoc&&rdoc.mod>meta.syncedMod;
+  let dir='none';
+  if(!rdoc){dir=(S.patients.length||lDirty)?'up':'none'}
+  else if(lDirty&&rNew){dir=await conflict(rdoc)}
+  else if(lDirty)dir='up';
+  else if(rNew)dir='down';
+  if(dir==='cancel')return false;
+  if(dir==='up'&&rdoc&&!S.patients.length&&rdoc.state.patients&&rdoc.state.patients.length){
+    if(!await ask('This device has no patients, but Drive holds '+rdoc.state.patients.length+'. Replace the Drive copy with an empty list?','Replace Drive'))return false}
+  if(dir==='up'&&!meta.localMod)meta.localMod=Date.now();
+  const target=dir==='down'?normalize(rdoc.state):S;
+  const used=new Set();target.patients.forEach(p=>(p.images||[]).forEach(i=>used.add(i.id)));
+  const have=new Set(await DB.keys('img'));
+  const todo=[...used].filter(id=>(have.has(id)&&!imgs[id])||(!have.has(id)&&imgs[id]));let n=0;
+  for(const id of todo){
+    n++;set('busy',n+'/'+todo.length);
+    if(have.has(id)){const u=await getImg(id);if(u)imgs[id]=await put('img_'+id,u)}
+    else{const t=await download(imgs[id]);imgMem[id]=t;await rawSet('img',id,t)}
+  }
+  if(dir==='up'){await put('state.json',JSON.stringify({app:'PerioProfile',v:1,mod:meta.localMod,state:S}),sf&&sf.id);meta.syncedMod=meta.localMod}
+  if(dir==='down'){await applyRemote(rdoc);toast('Updated from Google Drive')}
+  for(const id in imgs){if(!used.has(id)){try{await remove(imgs[id])}catch(e){}}}
+  return true;
+}
+async function sync(interactive){
+  if(busy){pending=true;return}
+  if(storage!=='idb'){if(interactive)toast('Storage is unavailable here');return}
+  if(location.origin!==ORIGIN){if(interactive)modal(`<p style="margin-top:0">Google Drive sync only works from <b>${ORIGIN}/PerioProfile/</b>.</p><div class="btns"><button class="btn pri" onclick="closeModal()">OK</button></div>`);return}
+  if(!valid()&&!interactive){refresh();return}
+  clearTimeout(timer);busy=true;set('busy','…');
+  try{
+    await getToken();
+    try{localStorage.setItem('pp-gd','1')}catch(e){}
+    const done=await run();
+    if(done){meta.last=Date.now();toast('Google Drive: synced')}
+    await rawSet('kv','gdmeta',meta);busy=false;set('ok');
+  }catch(e){
+    console.error(e);busy=false;set('err','',String(e&&e.message||e));
+    if(interactive)modal(`<p style="margin-top:0">Google Drive sync did not finish:<br>${esc(String(e&&e.message||e))}</p><div class="btns"><button class="btn pri" onclick="closeModal()">OK</button></div>`);
+  }
+  busy=false;refresh();
+  if(pending){pending=false;schedule()}
+}
+function schedule(){if(!on())return;clearTimeout(timer);timer=setTimeout(()=>sync(false),6000);refresh()}
+function markDirty(){meta.localMod=Date.now();rawSet('kv','gdmeta',meta);schedule()}
+DB.set=function(st,k,v){const r=rawSet(st,k,v);if(st==='kv'&&k==='state'&&!applying)markDirty();return r};
+return{
+  label,ui:refresh,
+  preload(){loadGIS().catch(()=>{});setTimeout(refresh,0)},
+  async init(){const m=await DB.get('kv','gdmeta');if(m)Object.assign(meta,m);else if(S.patients.length)meta.localMod=Date.now();if(on())loadGIS().catch(()=>{})},
+  headerClick(){if(!on())settingsModal();else sync(true)},
+  sync,
+  off(){try{if(tok&&window.google&&google.accounts)google.accounts.oauth2.revoke(tok)}catch(e){}tok=null;tokExp=0;try{localStorage.removeItem('pp-gd')}catch(e){}status='';clearTimeout(timer);refresh();toast('Disconnected from Google Drive')}
+};
+})();
+
 /* ============ undo / redo: snapshots of the whole data state (images stay in the browser store, so removed pictures can be brought back) ============ */
 const hist={u:[],r:[],last:null,t:0};
 function updUndo(){$$('[data-act=undo]').forEach(b=>b.disabled=!hist.u.length);$$('[data-act=redo]').forEach(b=>b.disabled=!hist.r.length)}
@@ -391,7 +510,7 @@ function render(){
   hydrate();applyBar();
 }
 function header(){
-  return `<header class="top"><div class="brand" data-act="home"><span class="logo">${TOOTH}</span>PerioProfile</div><div class="sp"></div>${S.settings.clinic?`<span class="clinic">${esc(S.settings.clinic)}</span>`:''}<span id="sv" style="font-size:12px;opacity:.75"></span><button class="btn" data-act="undo" title="Undo (Ctrl+Z)" ${hist.u.length?'':'disabled'}>↶</button><button class="btn" data-act="redo" title="Redo (Ctrl+Shift+Z)" ${hist.r.length?'':'disabled'}>↷</button><button class="btn" data-act="settings">Settings &amp; backup</button></header>`+
+  return `<header class="top"><div class="brand" data-act="home"><span class="logo">${TOOTH}</span>PerioProfile</div><div class="sp"></div>${S.settings.clinic?`<span class="clinic">${esc(S.settings.clinic)}</span>`:''}<span id="sv" style="font-size:12px;opacity:.75"></span><button class="btn" data-act="undo" title="Undo (Ctrl+Z)" ${hist.u.length?'':'disabled'}>↶</button><button class="btn" data-act="redo" title="Redo (Ctrl+Shift+Z)" ${hist.r.length?'':'disabled'}>↷</button><button class="btn" data-act="gd" id="gdb">${GD.label()}</button><button class="btn" data-act="settings">Settings &amp; backup</button></header>`+
   (storage!=='idb'?`<div class="warn">Browser storage isn't available here, so data will be lost when you close this page. Use Settings → Export backup often, or open the downloaded HTML file directly from your computer.</div>`:'');
 }
 
@@ -1391,11 +1510,12 @@ function importBackup(file){
 }
 const tagSetChips=()=>tagList().map((t,i)=>`<span class="chip t" style="font-size:13px">${esc(t)} <a href="#" data-act="tag-del" data-n="${i}" title="Remove this tag from the list and from all patients" style="text-decoration:none;color:#991b1b;margin-left:4px">✕</a></span>`).join('')||'<span class="muted">No tags yet.</span>';
 const clinicChips=()=>(S.clinics||[]).map((c,i)=>`<span class="chip" style="font-size:13px">${esc(c)} <a href="#" data-act="clinic-del" data-n="${i}" title="Remove from the list" style="text-decoration:none;color:#991b1b;margin-left:4px">✕</a></span>`).join('')||'<span class="muted">No clinics yet.</span>';
-function settingsModal(){
+function settingsModal(){GD.preload();
   const d=modal(`<h2>Settings &amp; backup</h2><div class="grid"><label class="f">Clinic name<input type="text" data-set="clinic" value="${esc(S.settings.clinic)}"></label><div class="grid g2"><label class="f">Currency symbol<input type="text" data-set="cur" value="${esc(S.settings.cur)}"></label><label class="f">Tooth numbering<select data-set="num"><option value="FDI" ${S.settings.num==='FDI'?'selected':''}>FDI (11–48)</option><option value="UNI" ${S.settings.num==='UNI'?'selected':''}>Universal (1–32)</option></select></label></div></div>
   <h3>Clinics</h3><p class="muted" style="margin:0 0 6px">Clinics appear in the drop-down on each patient and in the patient list filter.</p><div id="clist">${clinicChips()}</div><div class="row" style="margin-top:6px"><input type="text" id="newclinic" placeholder="Add a clinic…" style="max-width:240px"><button class="btn" data-act="clinic-add">Add</button></div>
   <h3>Patient tags</h3><p class="muted" style="margin:0 0 6px">Tags (e.g. procedures or topics) can be ticked on each patient, several at once, and used to filter the patient list.</p><div id="tlist">${tagSetChips()}</div><div class="row" style="margin-top:6px"><input type="text" id="newtag" placeholder="Add a tag…" style="max-width:240px"><button class="btn" data-act="tag-add">Add</button></div>
   <h3>Offline file</h3><p class="muted" style="margin:0 0 8px">One .html file that contains the app and all your data. Copy it to another computer and open it in Chrome, Edge or Firefox — no internet or server needed. Edit there, then export again to carry changes back. (PDF export needs internet the first time it is used.)</p><div class="row"><button class="btn pri" data-act="exporthtml">Export offline .html</button>${document.getElementById('pp-embed')?'<button class="btn" data-act="loademb">Load data stored in this file</button>':''}</div>
+  <h3>Google Drive sync</h3><p class="muted" style="margin:0 0 8px">Keeps your data in a private, hidden app folder in your own Google Drive, so your computer and iPad share the same patients. Changes upload automatically a few seconds after you edit. When you open the app on another device, tap the ☁ button in the top bar to download the latest.</p><div class="row"><button class="btn pri" data-act="gd-go">Connect / sync now</button><button class="btn" data-act="gd-off">Disconnect</button></div><p class="muted" id="gdst" style="margin:6px 0 0"></p>
   <h3>Backup</h3><p class="muted" style="margin:0 0 8px">${storage==='idb'?'Data is stored only in this browser on this device — not on a server. Export a backup regularly (it includes radiograph images).':'Storage is unavailable in this view; export a backup before closing.'}</p>
   <div class="row"><button class="btn pri" data-act="export">Export backup</button><button class="btn" data-act="import">Import backup…</button><input type="file" id="bfile" accept=".json,application/json" hidden></div>
   <h3>Danger zone</h3><button class="btn danger" data-act="wipe">Delete all data</button>
@@ -1437,6 +1557,9 @@ document.addEventListener('click',async e=>{
     case 'new-patient':{const np=newPatient();save();view={page:'patient',pid:np.id,tab:'info',q:''};ui={chartId:null,mountId:null,selImg:null};render();const n=$('[data-f=name]');if(n)n.focus();break}
     case 'open':{const op=S.patients.find(x=>x.id===t.dataset.id),lv=op&&op.lastView,ok=lv&&op.mounts.some(x=>x.id===lv.mount);view={page:'patient',pid:t.dataset.id,tab:ok?lv.tab:'info',q:view.q};ui={chartId:null,mountId:ok?lv.mount:null,selImg:null};render();break}
     case 'tab':view.tab=t.dataset.tab;$$('.tab').forEach(x=>x.classList.toggle('on',x===t));renderTab();break;
+    case 'gd':GD.headerClick();break;
+    case 'gd-go':GD.sync(true);break;
+    case 'gd-off':GD.off();break;
     case 'settings':settingsModal();break;
     case 'export':exportAll();break;
     case 'exporthtml':exportHtmlDialog();break;
@@ -1573,7 +1696,7 @@ document.addEventListener('dblclick',e=>{
       if(!S.patients.length){await loadEmbedded('replace')}
       else{const n=j.state.patients.length;render();const c=await new Promise(res=>{const d=modal(`<h2>This file contains saved data</h2><p style="margin-top:0">It holds ${n} patient${n===1?'':'s'} (saved ${esc((j.exported||'').slice(0,10))}). This browser already has data. What would you like to do?</p><div class="btns"><button class="btn" data-x="s">Keep this browser's data</button><button class="btn" data-x="m">Merge (add and update patients)</button><button class="btn danger" data-x="r">Replace with file data</button></div>`);d.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b)return;closeModal();res(b.dataset.x)})});
         if(c==='m')await loadEmbedded('merge');else if(c==='r')await loadEmbedded('replace');else await DB.set('kv','embedSeen',j.exported||'x')}}}
-  histInit();if(ok)gcImages();
+  await GD.init();histInit();if(ok)gcImages();
   render();
 })();
 </script>
