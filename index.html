@@ -1188,17 +1188,53 @@ async function redateFromFiles(files){
   for(const f of files){
     const hit=p.images.filter(im=>String(im.name||'').toLowerCase()===f.name.toLowerCase());
     if(!hit.length){nomatch++;continue}
-    const d=await exifDate(f);if(!d){nodate++;continue}
+    const d=(await exifDate(f))||nameDate(f.name);if(!d){nodate++;continue}
     hit.forEach(im=>{if(im.date!==d){im.date=d;upd++}});
   }
   if(upd){save();if(isMountTab())refreshMount()}
   modal(`<p style="margin-top:0"><b>${upd}</b> photo date${upd===1?'':'s'} updated from the file metadata.${nodate?`<br>${nodate} file${nodate===1?'':'s'} had no date taken stored.`:''}${nomatch?`<br>${nomatch} file${nomatch===1?'':'s'} did not match any photo here (the file name must be the same as when it was added).`:''}</p><div class="btns"><button class="btn pri" onclick="closeModal()">OK</button></div>`);
 }
+/* date taken: metadata first, then a date written in the file name (IMG_20261207_…, 2026-12-07 …, PXL_…), then the file's own date */
+function nameDate(name){
+  const s=String(name||''),nowMs=Date.now()+864e5;
+  const ok=(y,m,d)=>{y=+y;m=+m;d=+d;if(y<1995||m<1||m>12||d<1||d>31)return null;const t=Date.UTC(y,m-1,d);if(t>nowMs)return null;return y+'-'+String(m).padStart(2,'0')+'-'+String(d).padStart(2,'0')};
+  let r=/(?<!\d)((?:19|20)\d{2})[-_. ]?(0[1-9]|1[0-2])[-_. ]?(0[1-9]|[12]\d|3[01])(?!\d)/.exec(s);if(r){const v=ok(r[1],r[2],r[3]);if(v)return v}
+  r=/(?<!\d)(0[1-9]|[12]\d|3[01])[-_.](0[1-9]|1[0-2])[-_.]((?:19|20)\d{2})(?!\d)/.exec(s);if(r){const v=ok(r[3],r[2],r[1]);if(v)return v}
+  r=/(?<!\d)(1\d{12})(?!\d)/.exec(s);if(r){const t=+r[1];if(t>8e11&&t<nowMs)return isoDate(new Date(t))}
+  return null;
+}
+async function bestDate(f){
+  const e=await exifDate(f);if(e)return{d:e,src:'metadata'};
+  const n=nameDate(f.name);if(n)return{d:n,src:'file name'};
+  if(f.lastModified&&f.name!=='pasted.png'&&f.name!=='image.png')return{d:isoDate(new Date(f.lastModified)),src:'file date'};
+  return{d:today(),src:'today'};
+}
+function nameFix(pts){let n=0;pts.forEach(p=>(p.images||[]).forEach(im=>{const d=nameDate(im.name);if(d&&d!==im.date)n++}));return n}
+function redateMenu(){
+  const p=P(),a=p?nameFix([p]):0,all=nameFix(S.patients);
+  const d=modal(`<h2>Fix photo dates</h2>
+  <p class="muted" style="margin-top:0">Photos added earlier no longer carry their original metadata (the app stores a resized copy), so it can only be read again from the original files.</p>
+  <div class="card" style="padding:10px;margin:8px 0"><b>Automatic · from the file name</b><div class="muted" style="font-size:13px;margin:2px 0 8px">Uses a date written in the name, e.g. IMG_20250314_101500, PXL_20240102_…, 2025-03-14.</div>
+  <div class="btns" style="justify-content:flex-start"><button class="btn pri" data-r="this" ${a?'':'disabled'}>This patient (${a})</button><button class="btn" data-r="all" ${all?'':'disabled'}>All patients (${all})</button></div></div>
+  <div class="card" style="padding:10px;margin:8px 0"><b>From the original files · metadata</b><div class="muted" style="font-size:13px;margin:2px 0 8px">Select the original photos again (several at once). They are matched by file name and their date taken is read.</div>
+  <button class="btn" data-r="files">Choose original files…</button></div>
+  <div class="btns"><button class="btn" data-x="0">Close</button></div>`);
+  d.addEventListener('click',e=>{const b=e.target.closest('[data-r],[data-x]');if(!b)return;
+    if(b.dataset.x){closeModal();return}
+    const k=b.dataset.r;closeModal();
+    if(k==='files'){pickDateFiles();return}
+    const pts=k==='all'?S.patients:[P()].filter(Boolean);let n=0;
+    pts.forEach(q=>(q.images||[]).forEach(im=>{const v=nameDate(im.name);if(v&&v!==im.date){im.date=v;n++}}));
+    if(n){save();if(isMountTab())refreshMount();else if(view.page==='list')refreshList()}
+    toast(n+' photo date'+(n===1?'':'s')+' updated from file names');
+  });
+}
 async function importFiles(files){
-  const p=P();let n=0,bad=0;const ids=[];
+  const p=P();let n=0,bad=0;const ids=[],srcs={};
   for(const f of files){if(!f.type.startsWith('image/')){bad++;continue}
-    try{const r=await shrink(f);const id=uid();imgMem[id]=r.url;await DB.set('img',id,r.url);p.images.push({id,name:f.name,date:(await exifDate(f))||(f.lastModified?isoDate(new Date(f.lastModified)):today()),type:guessType(f.name),note:'',w:r.w,h:r.h});ids.push(id);n++}catch(e){bad++}}
+    try{const r=await shrink(f);const id=uid();imgMem[id]=r.url;await DB.set('img',id,r.url);const bd=await bestDate(f);srcs[bd.src]=(srcs[bd.src]||0)+1;p.images.push({id,name:f.name,date:bd.d,type:guessType(f.name),note:'',w:r.w,h:r.h});ids.push(id);n++}catch(e){bad++}}
   save();if(isMountTab())refreshMount();
+  {const miss=n-(srcs.metadata||0);if(miss>0){const parts=['file name','file date','today'].filter(k=>srcs[k]).map(k=>srcs[k]+' from the '+k.replace('today','current date'));setTimeout(()=>toast(miss+' of '+n+' photo'+(n===1?' has':'s have')+' no date in the metadata ('+parts.join(', ')+'). Press D to edit.'),900)}}
   if(bad)modal(`<p style="margin-top:0">${n} image(s) added. ${bad} file(s) could not be read (only common image formats like JPG/PNG are supported; DICOM isn't).</p><div class="btns"><button class="btn pri" onclick="closeModal()">OK</button></div>`);
   return ids;
 }
@@ -1911,7 +1947,7 @@ document.addEventListener('click',async e=>{
     case 'mg-clinic':manageModal('clinic','settings');break;
     case 'mg-tag':manageModal('tag','settings');break;
     case 'mg-tag-list':manageModal('tag');break;
-    case 'redate':pickDateFiles();break;
+    case 'redate':redateMenu();break;
     case 'a-date':{const p=P(),m=p&&curMount(p),ids=m?selFilms(m):[];if(ids.length)dateModal(ids);break}
     case 'a-crop':{const p=P(),m=p&&curMount(p),ids=m?selFilms(m):[];if(ids.length===1)openCrop(ids[0]);break}
     case 'crop-open':{const q=+t.dataset.i;openCrop(q);break}
