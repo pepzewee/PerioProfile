@@ -818,7 +818,7 @@ function adjHtml(p,m){
   <label class="sl" title="Brightness">☀<input type="range" min="30" max="250" data-adj="br" value="${s?(s.br||100):100}" ${d}></label>
   <label class="sl" title="Contrast"><i class="cti"></i><input type="range" min="30" max="300" data-adj="ct" value="${s?(s.ct||100):100}" ${d}></label>
   <label class="inv" title="Invert"><input type="checkbox" data-adj="inv" ${s&&s.inv?'checked':''} ${d}> Invert</label>
-  <button class="btn ib" data-act="a-reset" title="Reset adjustments" ${d}>Reset</button>${FW()==='photo'?`<button class="btn ib" data-act="a-crop" title="Crop / zoom this photo" ${n===1?'':'disabled'}>✂</button>`:''}<button class="btn ib" data-act="a-copy" title="Copy image (Ctrl+C)" ${d}>⧉</button><button class="btn ib" data-act="a-view" title="Enlarge ${W}" ${n===1?'':'disabled'}>⤢</button><button class="btn ib danger" data-act="a-clear" title="Remove ${W} from mount" ${d}>✕</button><span class="sp"></span><button class="btn ib" data-act="fs" title="${ui.full?'Exit full screen':'Full screen'}">${ui.full?'✕ Exit':'⛶'}</button></div>`;
+  <button class="btn ib" data-act="a-reset" title="Reset adjustments" ${d}>Reset</button><button class="btn ib" data-act="a-crop" title="Crop / zoom this ${FW()}" ${n===1?'':'disabled'}>✂</button><button class="btn ib" data-act="a-copy" title="Copy image (Ctrl+C)" ${d}>⧉</button><button class="btn ib" data-act="a-view" title="Enlarge ${W}" ${n===1?'':'disabled'}>⤢</button><button class="btn ib danger" data-act="a-clear" title="Remove ${W} from mount" ${d}>✕</button><span class="sp"></span><button class="btn ib" data-act="fs" title="${ui.full?'Exit full screen':'Full screen'}">${ui.full?'✕ Exit':'⛶'}</button></div>`;
 }
 function xbarHtml(p,m){return `<div class="erow xr">${mountNav(p,m)}${mountBarHtml(p,m)}</div>`}
 function setSel(arr){ui.sel=arr;$$('.slot').forEach(x=>x.classList.toggle('sel',arr.includes(+x.dataset.slot)));const a=$('#adj'),p=P();if(a&&p)a.innerHTML=adjHtml(p,curMount(p))}
@@ -870,7 +870,7 @@ function openCtx(x,y,idx){
   const p=P(),m=curMount(p),ids=m?selFilms(m).slice().sort((a,b)=>a-b):[],n=ids.length;if(!n)return;
   const others=mountsSorted(p).filter(o=>o!==m),d=document.createElement('div');d.className='ctx';
   const grp=(k,t)=>`<div class="ch">${t} ${n} ${FW()}${n>1?'s':''} to…</div><button data-c="${k}:new">＋ New mount…</button>${others.map(o=>`<button data-c="${k}:${o.id}">${esc(o.date)} – ${esc(o.name||TPL[o.tpl])}</button>`).join('')}`;
-  d.innerHTML=`<button data-c="copyimg:">⧉ Copy image</button>${mkind(m)==='photo'&&n===1?'<button data-c="crop:">✂ Crop / zoom…</button>':''}<button data-c="label:">✎ ${(m.slots[idx]&&m.slots[idx].label)?'Edit label…':'Add label…'}</button><div class="sep"></div>`+grp('cp','Copy')+'<div class="sep"></div>'+grp('mv','Move');
+  d.innerHTML=`<button data-c="copyimg:">⧉ Copy image</button>${n===1?'<button data-c="crop:">✂ Crop / zoom…</button>':''}<button data-c="label:">✎ ${(m.slots[idx]&&m.slots[idx].label)?'Edit label…':'Add label…'}</button><div class="sep"></div>`+grp('cp','Copy')+'<div class="sep"></div>'+grp('mv','Move');
   host().appendChild(d);const r=d.getBoundingClientRect();
   d.style.left=Math.max(4,Math.min(x,window.innerWidth-r.width-4))+'px';d.style.top=Math.max(4,Math.min(y,window.innerHeight-r.height-4))+'px';
   d.addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;const [k,id]=b.dataset.c.split(':'),copy=k==='cp';closeCtx();
@@ -1175,7 +1175,7 @@ function deleteTpl(id){
   S.tpls=tpls().filter(t=>t.id!==id);save();rerender();toast('Layout deleted');
 }
 
-/* ============ crop & zoom (photographs) ============ */
+/* ============ crop & zoom (radiographs and photographs) ============ */
 function openCrop(idx){
   const p=P(),m=curMount(p),s=m&&m.slots[idx];if(!s)return;
   const meta=p.images.find(i=>i.id===s.img);if(!meta||!meta.w)return;
