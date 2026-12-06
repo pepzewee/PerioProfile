@@ -176,6 +176,10 @@ body.nobar .wrap{padding-top:44px}
 #mwrap.full{position:fixed;inset:0;z-index:90;background:#0b0f12;padding:6px;display:flex;flex-direction:column;gap:6px;overflow:auto}
 #mwrap.full #adj,#mwrap.full #xbar{position:static;margin:0!important;flex:none}
 #mwrap.full .mount{margin:auto;flex:none;max-width:100%}
+.mstage{display:contents}
+#mwrap.full .mstage{display:flex;flex:1 1 0;min-height:0;overflow:auto;position:relative;border-radius:6px}
+#mwrap.full.zoomed .mstage{overflow:hidden}
+#mwrap.full #xbar,#mwrap.full #adj{position:relative;top:auto;z-index:10}
 .slot .ph{position:absolute;inset:0;display:flex;flex-direction:column;gap:2px;align-items:center;justify-content:center;text-align:center;color:#52646d;font-size:11px;padding:4px}
 .slot img{position:absolute;left:50%;top:50%;object-fit:contain;transform-origin:center;user-select:none}
 .slab{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.6);color:#cfe3e8;border:0;font-size:11px;padding:2px 5px;border-radius:0;width:100%;z-index:2}
@@ -553,7 +557,7 @@ function refreshList(){const e=$('#plist');if(e)e.innerHTML=listCards();const tw
 /* ============ patient shell ============ */
 function patientView(){
   const p=P();if(!p){view.page='list';return listView()}
-  const tabs=[['info','Profile'],['xray','Radiographs'],['photo','Photographs']];
+  const tabs=[['info','Profile'],['photo','Photographs'],['xray','Radiographs']];
   return `<div class="row" style="margin-bottom:10px"><button class="btn" data-act="home">← Patients</button></div><div id="phead" class="card">${pHead(p)}</div><div class="tabs">${tabs.map(([k,n])=>`<div class="tab ${view.tab===k?'on':''}" data-act="tab" data-tab="${k}">${n}</div>`).join('')}</div><div id="tab">${tabHtml(p)}</div>`;
 }
 function pHead(p){
@@ -767,7 +771,7 @@ function fsName(m){return `<b>${esc(m.name||TPL[m.tpl])}</b><span>${esc(m.date)}
 function xrayTab(p){
   const m=curMount(p);
   return `<input type="file" id="fup" accept="image/*" multiple hidden>
-  ${m?`<div id="mwrap"><button class="barbtn" data-act="bar" title="Show/hide menu"><svg viewBox="0 0 12 12" width="12" height="12"><path d="M2 8l4-4 4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="fsname" id="fsname">${fsName(m)}</div><div class="card" id="xbar" style="margin-bottom:6px">${xbarHtml(p,m)}</div><div class="card" id="adj" style="margin-bottom:6px">${adjHtml(p,m)}</div><div class="mount${m.stitch?' stitch':''}${m.hideBlank?' hideblank':''}" id="mount">${mountHtml(p,m)}</div></div>`:`<div class="card empty">No ${curKind()==='photo'?'photograph ':''}mounts yet.<br><button class="btn pri" data-act="new-mount">Create a mount</button></div>`}`;
+  ${m?`<div id="mwrap"><button class="barbtn" data-act="bar" title="Show/hide menu"><svg viewBox="0 0 12 12" width="12" height="12"><path d="M2 8l4-4 4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="fsname" id="fsname">${fsName(m)}</div><div class="card" id="xbar" style="margin-bottom:6px">${xbarHtml(p,m)}</div><div class="card" id="adj" style="margin-bottom:6px">${adjHtml(p,m)}</div><div class="mstage" id="mstage"><div class="mount${m.stitch?' stitch':''}${m.hideBlank?' hideblank':''}" id="mount">${mountHtml(p,m)}</div></div></div>`:`<div class="card empty">No ${curKind()==='photo'?'photograph ':''}mounts yet.<br><button class="btn pri" data-act="new-mount">Create a mount</button></div>`}`;
 }
 function pruneImages(p){const used=new Set();p.mounts.forEach(m=>Object.values(m.slots).forEach(s=>used.add(s.img)));p.images=p.images.filter(im=>{if(used.has(im.id))return true;return false})}
 /* change layout without ever deleting films: films that no longer fit are re-arranged into free slots, and if there are simply too many films a better-suited layout is suggested */
