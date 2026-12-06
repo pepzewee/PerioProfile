@@ -536,7 +536,7 @@ function plVisible(){
 }
 function listView(){
   const cl=[...new Set([...(S.clinics||[]),...S.patients.map(p=>p.clinic).filter(Boolean)])].sort((a,b)=>a.localeCompare(b));
-  return `<div class="row" style="gap:8px"><input type="search" id="q" placeholder="Search name, HN, clinic…" value="${esc(view.q)}" style="max-width:300px"><select id="pclinic" title="Filter by clinic"><option value="">All clinics</option>${cl.map(c=>`<option value="${esc(c)}" ${plv.clinic===c?'selected':''}>${esc(c)}</option>`).join('')}<option value="__none" ${plv.clinic==='__none'?'selected':''}>(no clinic)</option></select><button class="btn ${plv.star?'pri':''}" data-act="pstar-filter" id="pstarf" title="Show only starred patients">★ Starred</button><div class="sp"></div><button class="btn pri" data-act="new-patient">+ New patient</button></div><div id="tagfw">${tagFilter()}</div><div id="plist" style="margin-top:10px">${listCards()}</div>`;
+  return `<div class="row" style="gap:8px"><input type="search" id="q" placeholder="Search name, HN, clinic…" value="${esc(view.q)}" style="max-width:300px"><select id="pclinic" title="Filter by clinic"><option value="">All clinics</option>${cl.map(c=>`<option value="${esc(c)}" ${plv.clinic===c?'selected':''}>${esc(c)}</option>`).join('')}<option value="__none" ${plv.clinic==='__none'?'selected':''}>(no clinic)</option></select><button class="btn ${plv.star?'pri':''}" data-act="pstar-filter" id="pstarf" title="Show only starred patients">★ Starred</button><div class="sp"></div><button class="btn" data-act="import-pt" title="Add patients from an exported .html file">Import…</button><button class="btn pri" data-act="new-patient">+ New patient</button></div><div id="tagfw">${tagFilter()}</div><div id="plist" style="margin-top:10px">${listCards()}</div>`;
 }
 function listCards(){
   const ps=plVisible();plv.sel=plv.sel.filter(id=>S.patients.some(p=>p.id===id));
@@ -545,8 +545,8 @@ function listCards(){
   const th=(k,t,cls='')=>`<th class="srt ${cls}" data-act="psort" data-k="${k}">${t}${plv.sort===k?(plv.dir>0?' ▲':' ▼'):''}</th>`;
   const bulk=n?`<div class="bulk"><b>${n} selected</b><button class="btn" data-act="pbulk-html">Export .html</button><button class="btn" data-act="pbulk-star">★ Star</button><button class="btn" data-act="pbulk-unstar">☆ Unstar</button><button class="btn danger" data-act="pbulk-del">Delete</button><span class="sp"></span><button class="btn" data-act="pbulk-clear">Clear selection</button></div>`:'';
   const rows=ps.map(p=>{const on=plv.sel.includes(p.id);
-    return `<tr class="${on?'on':''}" data-act="open" data-id="${p.id}"><td class="ck" data-act="psel" data-id="${p.id}"><input type="checkbox" ${on?'checked':''} tabindex="-1"></td><td class="st" data-act="pstar" data-id="${p.id}"><span class="star ${p.star?'on':''}" title="${p.star?'Unstar':'Star'}">${p.star?'★':'☆'}</span></td><td><b>${esc(pname(p))}</b></td><td>${esc(p.hn||'')}</td><td>${esc(p.clinic||'')}</td><td>${tagChips(p)}</td><td class="muted" title="${new Date(tsOf(p)).toLocaleString()}">${dOf(tsOf(p))}</td><td class="muted" title="${new Date(edOf(p)).toLocaleString()}">${dOf(edOf(p))}</td></tr>`}).join('');
-  return `${bulk}<div class="card" style="padding:0;overflow:auto"><table class="ptbl"><thead><tr><th class="ck" data-act="psel-all"><input type="checkbox" ${allSel?'checked':''} tabindex="-1" title="Select all shown"></th><th class="st"></th>${th('name','Name')}${th('hn','HN')}${th('clinic','Clinic')}<th>Tags</th>${th('added','Added')}${th('edited','Edited')}</tr></thead><tbody>${rows||`<tr><td colspan="8" class="empty">No match.</td></tr>`}</tbody></table></div><div class="muted" style="font-size:12px;margin-top:6px">${ps.length} of ${S.patients.length} patient${S.patients.length===1?'':'s'}</div>`;
+    return `<tr class="${on?'on':''}" data-act="open" data-id="${p.id}"><td class="ck" data-act="psel" data-id="${p.id}"><input type="checkbox" ${on?'checked':''} tabindex="-1"></td><td class="st" data-act="pstar" data-id="${p.id}"><span class="star ${p.star?'on':''}" title="${p.star?'Unstar':'Star'}">${p.star?'★':'☆'}</span></td><td><b>${esc(pname(p))}</b></td><td>${esc(p.hn||'')}</td><td>${esc(p.clinic||'')}</td><td class="muted" title="Date added: ${new Date(tsOf(p)).toLocaleString()}">${dOf(tsOf(p))}</td><td class="muted" title="Last updated: ${new Date(edOf(p)).toLocaleString()}">${dOf(edOf(p))}</td><td>${tagChips(p)}</td></tr>`}).join('');
+  return `${bulk}<div class="card" style="padding:0;overflow:auto"><table class="ptbl"><thead><tr><th class="ck" data-act="psel-all"><input type="checkbox" ${allSel?'checked':''} tabindex="-1" title="Select all shown"></th><th class="st"></th>${th('name','Name')}${th('hn','HN')}${th('clinic','Clinic')}${th('added','Date added')}${th('edited','Last updated')}<th>Tags</th></tr></thead><tbody>${rows||`<tr><td colspan="8" class="empty">No match.</td></tr>`}</tbody></table></div><div class="muted" style="font-size:12px;margin-top:6px">${ps.length} of ${S.patients.length} patient${S.patients.length===1?'':'s'}</div>`;
 }
 function refreshList(){const e=$('#plist');if(e)e.innerHTML=listCards();const tw=$('#tagfw');if(tw)tw.innerHTML=tagFilter();const b=$('#pstarf');if(b)b.classList.toggle('pri',plv.star)}
 
@@ -1517,10 +1517,58 @@ function settingsModal(){GD.preload();
   <h3>Offline file</h3><p class="muted" style="margin:0 0 8px">One .html file that contains the app and all your data. Copy it to another computer and open it in Chrome, Edge or Firefox — no internet or server needed. Edit there, then export again to carry changes back. (PDF export needs internet the first time it is used.)</p><div class="row"><button class="btn pri" data-act="exporthtml">Export offline .html</button>${document.getElementById('pp-embed')?'<button class="btn" data-act="loademb">Load data stored in this file</button>':''}</div>
   <h3>Google Drive sync</h3><p class="muted" style="margin:0 0 8px">Keeps your data in a private, hidden app folder in your own Google Drive, so your computer and iPad share the same patients. Changes upload automatically a few seconds after you edit. When you open the app on another device, tap the ☁ button in the top bar to download the latest.</p><div class="row"><button class="btn pri" data-act="gd-go">Connect / sync now</button><button class="btn" data-act="gd-off">Disconnect</button></div><p class="muted" id="gdst" style="margin:6px 0 0"></p>
   <h3>Backup</h3><p class="muted" style="margin:0 0 8px">${storage==='idb'?'Data is stored only in this browser on this device — not on a server. Export a backup regularly (it includes radiograph images).':'Storage is unavailable in this view; export a backup before closing.'}</p>
-  <div class="row"><button class="btn pri" data-act="export">Export backup</button><button class="btn" data-act="import">Import backup…</button><input type="file" id="bfile" accept=".json,application/json" hidden></div>
+  <div class="row"><button class="btn pri" data-act="export">Export backup</button><button class="btn" data-act="import">Import backup…</button><button class="btn" data-act="import-pt">Import patients from .html…</button><input type="file" id="bfile" accept=".json,application/json" hidden></div>
   <h3>Danger zone</h3><button class="btn danger" data-act="wipe">Delete all data</button>
   <div class="btns"><button class="btn pri" onclick="closeModal();render()">Done</button></div>`,true);
   $('#bfile').onchange=e=>{if(e.target.files[0])importBackup(e.target.files[0]);e.target.value=''};
+}
+
+/* ============ import individual patients from an exported .html (or a .json backup) ============ */
+function pickPatientFile(){const i=document.createElement('input');i.type='file';i.accept='.html,.htm,.json,text/html,application/json';i.onchange=()=>{if(i.files[0])importPatients(i.files[0])};i.click()}
+async function readPatientFile(file){
+  let txt;try{txt=await file.text()}catch(e){return null}
+  let j=null;
+  try{
+    if(/\.json$/i.test(file.name)||txt.trimStart().startsWith('{'))j=JSON.parse(txt);
+    else{const el=new DOMParser().parseFromString(txt,'text/html').getElementById('pp-embed');if(el)j=JSON.parse(el.textContent)}
+  }catch(e){j=null}
+  return j&&j.app==='PerioProfile'&&j.state&&Array.isArray(j.state.patients)?j:null;
+}
+async function importPatients(file){
+  const j=await readPatientFile(file),okBtn='<div class="btns"><button class="btn pri" onclick="closeModal()">OK</button></div>';
+  if(!j){modal(`<p style="margin-top:0">That file has no PerioProfile patient data. Choose an offline <b>.html</b> file exported from PerioProfile, or a <b>.json</b> backup.</p>${okBtn}`);return}
+  const list=j.state.patients;
+  if(!list.length){modal(`<p style="margin-top:0">That file contains no patients.</p>${okBtn}`);return}
+  const lc=s=>String(s||'').trim().toLowerCase();
+  const rows=list.map((q,i)=>{
+    const mine=S.patients.find(x=>x.id===q.id),dup=!mine&&q.name&&S.patients.find(x=>lc(x.name)===lc(q.name));
+    const tag=mine?`<span style="color:var(--amb)">already here — ticking replaces it${(q.updated||0)>(mine.updated||0)?' (file is newer)':(q.updated||0)<(mine.updated||0)?' (yours is newer)':''}</span>`:dup?'<span style="color:var(--amb)">same name already here</span>':'<span style="color:var(--grn)">new</span>';
+    return `<label style="display:flex;gap:8px;align-items:center;padding:5px 0;flex-wrap:wrap"><input type="checkbox" data-ip="${i}" ${mine||dup?'':'checked'}> <b>${esc(pname(q))}</b>${q.hn?` <span class="muted">HN ${esc(q.hn)}</span>`:''} ${tag}</label>`}).join('');
+  const d=modal(`<h2>Import patients</h2><p class="muted" style="margin-top:0">${list.length} patient${list.length===1?'':'s'} in <b>${esc(file.name)}</b>. Tick the ones to add. Their charts, plans, radiographs and photographs come with them.</p>
+    <div style="max-height:320px;overflow:auto;border:1px solid var(--bd);border-radius:8px;padding:6px 10px">${rows}</div>
+    <div class="row" style="margin-top:8px"><a href="#" data-all="1">Select all</a><a href="#" data-all="0" style="margin-left:12px">Select none</a></div>
+    <div class="btns"><button class="btn" data-x="0">Cancel</button><button class="btn pri" data-x="1">Import selected</button></div>`,true);
+  d.addEventListener('click',async e=>{
+    const a=e.target.closest('[data-all]');if(a){e.preventDefault();$$('[data-ip]',d).forEach(c=>c.checked=a.dataset.all==='1');return}
+    const b=e.target.closest('[data-x]');if(!b)return;
+    if(b.dataset.x!=='1'){closeModal();return}
+    const pick=$$('[data-ip]:checked',d).map(c=>list[+c.dataset.ip]);
+    if(!pick.length){toast('Tick at least one patient');return}
+    b.disabled=true;b.textContent='Importing…';
+    let added=0,replaced=0;
+    try{
+      for(const q of pick){
+        q.charts=q.charts||[];q.plan=q.plan||[];q.images=q.images||[];q.mounts=q.mounts||[];q.med=q.med||{};
+        for(const im of q.images){const u=j.images&&j.images[im.id];if(u){imgMem[im.id]=u;await DB.set('img',im.id,u)}}
+        const k=S.patients.findIndex(x=>x.id===q.id);if(k>=0){S.patients[k]=q;replaced++}else{S.patients.push(q);added++}
+        if(q.clinic){S.clinics=S.clinics||[];if(!S.clinics.includes(q.clinic))S.clinics.push(q.clinic)}
+        (q.tags||[]).forEach(t=>{if(!tagList().includes(t))tagList().push(t)});
+        (q.mounts||[]).forEach(m=>{if(m.tpl&&!tpls().some(x=>x.id===m.tpl)){const t=(j.state.tpls||[]).find(x=>x.id===m.tpl);if(t)tpls().push(t)}});
+      }
+      save();closeModal();view={page:'list',pid:null,tab:'info',q:''};render();
+      toast('Imported '+added+' new'+(replaced?', replaced '+replaced:''));
+    }catch(err){console.error(err);closeModal();modal(`<p style="margin-top:0">Import stopped: ${esc(String(err&&err.message||err))}</p>${okBtn}`)}
+  });
 }
 
 /* ============ events ============ */
@@ -1557,6 +1605,7 @@ document.addEventListener('click',async e=>{
     case 'new-patient':{const np=newPatient();save();view={page:'patient',pid:np.id,tab:'info',q:''};ui={chartId:null,mountId:null,selImg:null};render();const n=$('[data-f=name]');if(n)n.focus();break}
     case 'open':{const op=S.patients.find(x=>x.id===t.dataset.id),lv=op&&op.lastView,ok=lv&&op.mounts.some(x=>x.id===lv.mount);view={page:'patient',pid:t.dataset.id,tab:ok?lv.tab:'info',q:view.q};ui={chartId:null,mountId:ok?lv.mount:null,selImg:null};render();break}
     case 'tab':view.tab=t.dataset.tab;$$('.tab').forEach(x=>x.classList.toggle('on',x===t));renderTab();break;
+    case 'import-pt':pickPatientFile();break;
     case 'gd':GD.headerClick();break;
     case 'gd-go':GD.sync(true);break;
     case 'gd-off':GD.off();break;
