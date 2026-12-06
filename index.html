@@ -1,0 +1,1581 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PerioProfile</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;500;600&display=swap">
+<style>
+:root{--ac:#0f766e;--ac2:#115e59;--acl:#ccfbf1;--bg:#f4f7f8;--card:#fff;--bd:#d9e2e6;--tx:#0f1f26;--mu:#5d6f78;--red:#dc2626;--amb:#d97706;--grn:#16a34a}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.45 Inter,'Noto Sans Thai',system-ui,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+.top{display:flex;align-items:center;gap:12px;padding:10px 16px;background:var(--ac2);color:#fff;position:sticky;top:0;z-index:20}
+.brand{font-weight:700;font-size:17px;cursor:pointer;display:flex;align-items:center;gap:8px}
+.logo svg{width:30px;height:30px;display:block}
+.sp{flex:1}.clinic{opacity:.85}
+.top .btn{background:rgba(255,255,255,.14);border-color:transparent;color:#fff}
+.warn{background:#fef3c7;color:#78350f;padding:8px 16px;font-size:13px}
+.wrap{max-width:1500px;margin:0 auto;padding:16px}
+.btn{border:1px solid var(--bd);background:#fff;border-radius:8px;padding:6px 12px;cursor:pointer;font-weight:500}
+.btn:hover{border-color:var(--ac)}
+.btn.pri{background:var(--ac);border-color:var(--ac);color:#fff}
+.btn.pri:hover{background:var(--ac2)}
+.btn.danger{color:var(--red)}
+.btn.danger.fill{background:var(--red);color:#fff;border-color:var(--red)}
+.btn.sm{padding:2px 8px;font-size:12px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:16px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.muted{color:var(--mu)}
+h2{margin:0 0 10px;font-size:16px}
+h3{margin:14px 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--mu)}
+input[type=text],input[type=date],input[type=number],input[type=search],input[type=email],input[type=tel],select,textarea{border:1px solid var(--bd);border-radius:7px;padding:6px 8px;background:#fff;width:100%}
+textarea{min-height:60px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--acl);border-color:var(--ac)}
+label.f{display:block;font-size:12px;color:var(--mu);font-weight:500}
+label.f>input,label.f>select,label.f>textarea{margin-top:3px;color:var(--tx);font-weight:400;font-size:14px}
+.grid{display:grid;gap:12px}
+.g2{grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
+.g3{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
+.plist{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px;margin-top:12px}
+#pclinic{width:auto!important;min-width:150px;max-width:220px}
+[hidden]{display:none!important}
+.ptbl{width:100%;border-collapse:collapse;font-size:13.5px}
+.ptbl th,.ptbl td{padding:7px 10px;text-align:left;border-bottom:1px solid var(--bd);white-space:nowrap}
+.ptbl thead th{background:#f1f5f7;font-weight:600;font-size:12.5px;position:sticky;top:0}
+.ptbl th.srt{cursor:pointer;user-select:none}.ptbl th.srt:hover{background:#e6eef0}
+.ptbl tbody tr{cursor:pointer}.ptbl tbody tr:hover{background:#f3f9f9}.ptbl tbody tr.on{background:#e3f3f4}
+.ptbl .ck{width:34px;text-align:center;padding:7px 4px}.ptbl .st{width:30px;text-align:center;padding:7px 2px}
+.ptbl .star{font-size:17px;color:#b6c3c9}.ptbl .star.on{color:#f59e0b}.ptbl .star:hover{color:#f59e0b}
+.bulk{display:flex;gap:8px;align-items:center;background:#e3f3f4;border:1px solid #b9dfe1;border-radius:10px;padding:6px 10px;margin-bottom:8px;flex-wrap:wrap}
+.starbtn{border:0;background:none;font-size:20px;line-height:1;color:#b6c3c9;cursor:pointer;padding:0 6px 0 0;vertical-align:-2px}.starbtn.on{color:#f59e0b}
+.pc-card{cursor:pointer}
+.pc-card:hover{border-color:var(--ac)}
+.pc-card b{font-size:15px}
+.chip{display:inline-block;padding:1px 8px;border-radius:99px;font-size:12px;background:#e8eef1;color:#33464f;margin:2px 4px 2px 0}
+.chip.t{background:#ccfbf1;color:#115e59}.tg{display:inline-block;padding:3px 11px;border-radius:99px;font-size:13px;background:#eef3f5;color:#33464f;border:1px solid #d5e0e4;margin:3px 6px 3px 0;cursor:pointer;user-select:none}.tg.on{background:#0f766e;color:#fff;border-color:#0f766e}.tg.add{border-style:dashed;background:transparent}
+.chip.r{background:#fee2e2;color:#991b1b}.chip.a{background:#fef3c7;color:#92400e}.chip.g{background:#dcfce7;color:#166534}
+.tabs{display:flex;gap:4px;margin:14px 0 12px;border-bottom:1px solid var(--bd);overflow-x:auto}
+.tab{padding:9px 16px;cursor:pointer;border-bottom:3px solid transparent;font-weight:500;color:var(--mu);white-space:nowrap}
+.tab.on{color:var(--ac2);border-color:var(--ac)}
+.empty{text-align:center;padding:40px 10px;color:var(--mu)}
+.empty .btn{margin-top:10px}
+.meds{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:4px 12px}
+.meds label{display:flex;gap:6px;align-items:center;cursor:pointer}
+/* perio */
+.scroll{overflow-x:auto;border:1px solid var(--bd);border-radius:10px;background:#fff;margin-top:10px}
+table.pc{border-collapse:collapse;font-size:12px}
+table.pc th.lab{position:sticky;left:0;background:#f1f5f7;z-index:2;min-width:84px;max-width:84px;text-align:left;padding:2px 6px;font-weight:500;border-right:1px solid var(--bd);white-space:nowrap}
+table.pc th.tn{cursor:pointer;background:#e6f0f2;padding:3px 0;border-left:2px solid #9fb3bb;font-size:13px;user-select:none}
+table.pc th.tn.miss{background:#cbd5db;color:#64748b;text-decoration:line-through}
+table.pc th.tn.imp{background:#ddd6fe}
+table.pc td.c{width:26px;min-width:26px;height:22px;text-align:center;padding:0;border:1px solid #e5ecef}
+table.pc td.gl,table.pc td.gl+td+td{border-right-color:#e5ecef}
+table.pc td.c.gl{border-left:2px solid #9fb3bb}
+table.pc td.mid{padding:0}
+table.pc input.n{width:100%;height:21px;border:0;background:transparent;text-align:center;padding:0;font-size:12px;border-radius:0}
+table.pc input.n:focus{outline:2px solid var(--ac);background:#f0fdfa;position:relative;z-index:1}
+table.pc input.n:disabled{background:#e2e8ec}
+.d1{background:#f0fdf4}.d2{background:#fef3c7;font-weight:600}.d3{background:#fecaca;font-weight:700;color:#7f1d1d}
+td.cal{color:#475569;font-size:11px;background:#f8fafc}
+td.tg{cursor:pointer;user-select:none;color:transparent}
+td.tg.bop{color:var(--red)}td.tg.pl{color:#2563eb}
+td.tg:hover{background:#eef6f7}
+td.gcell{padding:0;border:0;background:#fff}
+table.pc select{width:100%;border:0;background:transparent;padding:0;font-size:12px;text-align:center;border-radius:0}
+.stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;margin-top:10px}
+.stat{background:#fff;border:1px solid var(--bd);border-radius:10px;padding:8px 10px}
+.stat b{font-size:20px;display:block}
+.stat small{color:var(--mu)}
+.dl{font-size:12px;font-weight:600}.dl.good{color:var(--grn)}.dl.bad{color:var(--red)}
+.legend{font-size:12px;color:var(--mu);margin-top:6px}
+/* plan */
+table.pl{width:100%;border-collapse:collapse;font-size:13px}
+table.pl th{text-align:left;font-size:12px;color:var(--mu);padding:4px;border-bottom:1px solid var(--bd)}
+table.pl td{padding:3px;border-bottom:1px solid #eef2f4;vertical-align:middle}
+table.pl tr.ph td{background:#eef6f6;font-weight:600;padding:6px 8px}
+table.pl input,table.pl select{padding:4px 6px}
+.st-completed input,.st-completed select{opacity:.65}
+.st-declined td{text-decoration:line-through;color:#8a99a1}
+/* xray */
+.xlay{display:grid;grid-template-columns:270px 1fr;gap:14px}
+@media(max-width:900px){.xlay{grid-template-columns:1fr}}
+.lib{display:flex;flex-direction:column;gap:8px;max-height:78vh;overflow:auto}
+.lib.over{outline:2px dashed var(--ac)}
+.thumb{border:2px solid var(--bd);border-radius:9px;padding:6px;background:#fff;cursor:grab}
+.thumb.sel{border-color:var(--ac);background:#f0fdfa}
+.thumb img{width:100%;height:90px;object-fit:contain;background:#000;border-radius:5px;display:block}
+.thumb .mini{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:5px}
+.thumb input,.thumb select{font-size:12px;padding:3px 5px}
+.mount{background:#0b0f12;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px;align-items:stretch}
+
+.td-top,.td-tools{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px}
+.td-cv{position:relative;background:#0b0f12;border-radius:8px;margin:0 auto;touch-action:none;user-select:none;cursor:crosshair;background-image:radial-gradient(#26343b 1px,transparent 1px);background-size:5% 5%;overflow:hidden}
+.tdf{position:absolute;border:2px solid #2dd4bf;background:rgba(45,212,191,.16);border-radius:3px;cursor:move;display:flex;align-items:center;justify-content:center;color:#d6efee;font-weight:700;font-size:18px}
+.tdf.sel{background:rgba(45,212,191,.34);border-color:#fff}
+.tdf small{position:absolute;left:4px;top:2px;font-size:10px;font-weight:500;opacity:.8}
+.tdh{position:absolute;right:-2px;bottom:-2px;width:14px;height:14px;background:#2dd4bf;border-radius:3px 0 3px 0;cursor:nwse-resize}
+.td-hint{font-size:12px;color:var(--mut,#6b8a94);margin:6px 0 0}
+.mfree{position:relative;width:100%;margin:0 auto}.mfree>.slot{position:absolute}
+.mount.hideblank .slot:not(.has) .fb{visibility:hidden}
+.mount.stitch{padding:0!important;gap:0!important;border-radius:0}.mount.stitch .mrow{gap:0!important}
+#mwrap.full.zoomed{overflow:hidden}#mount{transform-origin:0 0;touch-action:pan-x pan-y}#mwrap.full #mount,#mwrap.full #mount *{touch-action:none}body.panning #mwrap.full,body.panning #mwrap.full *{cursor:grab!important}body.grabbing #mwrap.full,body.grabbing #mwrap.full *{cursor:grabbing!important}.zbadge{position:fixed;left:10px;bottom:10px;z-index:95;background:rgba(15,31,38,.85);color:#fff;border:1px solid #334;border-radius:8px;padding:4px 9px;font-size:12px;cursor:pointer}
+.mrow{display:grid;gap:8px;margin:0 auto;align-items:start}
+.slot,.slot img{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+@media (pointer:coarse){.ctx button{padding:13px 12px}}
+.cbar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:8px 14px;color:#cfe3e8;font-size:13px}.cbar .btn.on{background:#0f766e;color:#fff}.cstage{flex:1;display:flex;align-items:center;justify-content:center;min-height:0;padding:6px}
+.cwrap .fb img{position:absolute;left:50%;top:50%;object-fit:contain;transform-origin:center}
+.cwrap{position:relative;overflow:hidden;touch-action:none;user-select:none}.crop{position:absolute;border:2px solid #fff;box-shadow:0 0 0 9999px rgba(0,0,0,.6);cursor:move}
+.crop::before,.crop::after{content:"";position:absolute;pointer-events:none;border:0 solid rgba(255,255,255,.45)}.crop::before{left:33.3%;right:33.3%;top:0;bottom:0;border-left-width:1px;border-right-width:1px}.crop::after{top:33.3%;bottom:33.3%;left:0;right:0;border-top-width:1px;border-bottom-width:1px}
+.crop i{position:absolute;width:16px;height:16px;background:#2dd4bf;border:1px solid #063;border-radius:3px}
+.crop i[data-h=nw]{left:-1px;top:-1px;cursor:nwse-resize}.crop i[data-h=ne]{right:-1px;top:-1px;cursor:nesw-resize}.crop i[data-h=se]{right:-1px;bottom:-1px;cursor:nwse-resize}.crop i[data-h=sw]{left:-1px;bottom:-1px;cursor:nesw-resize}
+.crop i[data-h=n]{left:calc(50% - 8px);top:-1px;cursor:ns-resize}.crop i[data-h=s]{left:calc(50% - 8px);bottom:-1px;cursor:ns-resize}.crop i[data-h=w]{top:calc(50% - 8px);left:-1px;cursor:ew-resize}.crop i[data-h=e]{top:calc(50% - 8px);right:-1px;cursor:ew-resize}
+.slot{position:relative;display:flex;align-items:center;justify-content:center;cursor:pointer;min-width:0}
+.fb{position:relative;background:#000;border:1px solid #2a3a42;border-radius:4px;overflow:hidden;container-type:size;max-width:100%;max-height:100%}
+.slot.over .fb,.slot.sel .fb{outline:2px solid #2dd4bf}
+#adj{position:sticky;top:54px;z-index:10;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+#adj label.f{display:block}
+.ctx{position:fixed;z-index:200;background:#fff;border:1px solid var(--bd);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.25);padding:6px;min-width:240px;max-height:70vh;overflow:auto}
+.ctx .ch{font-size:12px;color:var(--mu);padding:4px 10px}
+.ctx button{display:block;width:100%;text-align:left;border:0;background:none;padding:7px 10px;border-radius:6px;cursor:pointer}
+.ctx button:hover{background:#eef6f6}
+.mount{padding:6px!important;gap:6px!important}
+#xbar,#adj{padding:5px 8px!important}
+#xbar input,#xbar select,#adj input[type=text]{padding:2px 6px!important;font-size:12.5px;height:28px;width:auto}
+#xbar input[type=checkbox],#adj input[type=checkbox]{height:auto}
+#xbar .btn,#adj .btn{padding:3px 9px;font-size:12.5px;height:28px}
+#xbar .btn.sm{height:22px;padding:0 7px}
+#xbar .tb{height:auto;padding:2px 3px}#xbar .tb svg{width:28px;height:18px}
+#xbar .mname{min-width:0;text-align:left;display:flex;align-items:baseline;gap:8px;white-space:nowrap}
+#xbar .mname b{font-size:16px}
+.erow{display:flex;align-items:center;gap:6px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin}
+.erow .et{flex:0 1 150px;min-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+.btn.ib{padding:5px 9px;white-space:nowrap;flex:none}
+.erow .sl{flex:none;display:flex;align-items:center;gap:4px;font-size:14px;color:var(--mu);margin:0}
+.erow .sl input[type=range]{width:90px;padding:0}
+.cti{display:inline-block;width:12px;height:12px;border:1.5px solid currentColor;border-radius:50%;background:linear-gradient(90deg,currentColor 50%,transparent 50%)}
+.mname [data-edit]{cursor:text;border-radius:4px;padding:0 2px}.mname [data-edit]:hover{background:#e6f1f2}
+#xbar input.inl{height:24px;font-size:14px;font-weight:700}
+.erow .inv{display:flex;gap:4px;align-items:center;font-size:13px;white-space:nowrap;margin:0}
+.erow .sp{flex:1}
+#xbar .erow{flex-wrap:wrap;overflow:visible}
+.tpls{display:inline-flex;gap:3px}.tb{border:1px solid var(--bd);background:#fff;color:#6b8a94;border-radius:6px;padding:3px 4px;cursor:pointer;line-height:0}.tb:hover{background:#eef6f6}.tb.on{border-color:var(--ac);color:var(--ac);background:#e3f3f4}input.mini{width:52px!important;padding:3px 4px!important}
+.mname{text-align:center;min-width:150px;line-height:1.2}.mname b{font-size:19px;font-weight:800;color:var(--tx);letter-spacing:.2px}.mname .muted{font-size:13px!important;font-weight:600}
+.barbtn{display:block;margin:0 0 6px auto;width:24px;height:20px;padding:0;border:1px solid var(--bd);background:#fff;color:#4b6670;border-radius:4px;cursor:pointer;line-height:0;opacity:.85}
+.barbtn:hover{opacity:1;background:#eef6f6}
+.barbtn svg{transition:transform .15s}
+body.nobar .barbtn svg{transform:rotate(180deg)}
+body.nobar .barbtn,#mwrap.full .barbtn{position:fixed;bottom:10px;right:10px;z-index:95;margin:0;background:rgba(15,31,38,.85);color:#fff;border-color:#334}
+.fsname{display:none}body.nobar .fsname{display:block;position:fixed;top:10px;right:14px;z-index:94;text-align:right;color:#0f1f26;line-height:1.2;pointer-events:none}#mwrap.full .fsname{color:#fff;text-shadow:0 1px 4px #000}.fsname b{font-size:20px;font-weight:800}.fsname span{display:block;font-size:13px;opacity:.85}
+body.nobar header.top,body.nobar .tabs,body.nobar #phead,body.nobar #xbar,body.nobar #adj,body.nobar .wrap>.row:first-child{display:none!important}
+body.nobar .wrap{padding-top:44px}
+.slabel{position:absolute;left:4px;bottom:4px;max-width:calc(100% - 8px);background:rgba(0,0,0,.6);color:#e8f3f5;font-size:12px;padding:1px 6px;border-radius:4px;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ctx .sep{border-top:1px solid var(--bd);margin:4px 0}
+.ctx .ck{display:flex;gap:6px;align-items:center;font-size:12px;padding:8px 10px 4px;border-top:1px solid var(--bd);margin-top:4px;color:var(--mu)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#0f1f26;color:#fff;padding:9px 16px;border-radius:99px;z-index:300;font-size:13px}
+#mwrap.full{position:fixed;inset:0;z-index:90;background:#0b0f12;padding:6px;display:flex;flex-direction:column;gap:6px;overflow:auto}
+#mwrap.full #adj,#mwrap.full #xbar{position:static;margin:0!important;flex:none}
+#mwrap.full .mount{margin:auto;flex:none;max-width:100%}
+.slot .ph{position:absolute;inset:0;display:flex;flex-direction:column;gap:2px;align-items:center;justify-content:center;text-align:center;color:#52646d;font-size:11px;padding:4px}
+.slot img{position:absolute;left:50%;top:50%;object-fit:contain;transform-origin:center;user-select:none}
+.slab{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.6);color:#cfe3e8;border:0;font-size:11px;padding:2px 5px;border-radius:0;width:100%;z-index:2}
+.slab:focus{background:#000;outline:1px solid #2dd4bf}
+.stool{position:absolute;top:3px;right:3px;display:none;gap:3px;z-index:3}
+.slot:hover .stool{display:flex}
+.stool button{background:rgba(0,0,0,.7);color:#fff;border:1px solid #475c66;border-radius:5px;cursor:pointer;width:24px;height:24px;font-size:13px;padding:0}
+.sdate{position:absolute;top:3px;left:5px;font-size:10px;color:#9fd8d2;z-index:2;text-shadow:0 0 3px #000}
+/* modal */
+.ov{position:fixed;inset:0;background:rgba(10,20,26,.55);display:flex;align-items:center;justify-content:center;z-index:100;padding:12px}
+.ov.dark{background:rgba(0,0,0,.92);flex-direction:column;align-items:stretch;justify-content:flex-start;padding:10px}
+.mod{background:#fff;border-radius:14px;padding:18px;width:min(460px,100%);max-height:92vh;overflow:auto}
+.mod.wide{width:min(640px,100%)}
+.btns{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+.vbar{display:flex;gap:12px;align-items:center;color:#d6e6ea;flex-wrap:wrap;margin-bottom:8px}
+.vbar input[type=range]{width:120px}
+.vbar .btn{background:#1d2a30;color:#fff;border-color:#3a4d56}
+.stage{position:relative;flex:1;min-height:300px;background:#000;overflow:hidden;container-type:size;cursor:grab;border-radius:8px}
+.zoom{position:absolute;inset:0;transform-origin:center}
+.stage img{position:absolute;left:50%;top:50%;object-fit:contain;transform-origin:center;pointer-events:none}
+@media print{.top,.tabs,.btn,.warn,.stool,.lib{display:none!important}.scroll{overflow:visible}body{background:#fff}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script id="pp-app">
+'use strict';
+const PP_SRC=(()=>{try{const c=document.documentElement.cloneNode(true);c.querySelectorAll('script:not(#pp-app)').forEach(x=>x.remove());const a=c.querySelector('#app');if(a)a.innerHTML='';const b=c.querySelector('body');if(b){b.removeAttribute('style');b.className=''}return '<!DOCTYPE html>\n'+c.outerHTML}catch(e){return ''}})();
+/* ============ helpers ============ */
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-4);
+const isoDate=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const today=()=>isoDate(new Date());
+function age(d){if(!d)return'';const b=new Date(d),n=new Date();if(isNaN(b))return'';let a=n.getFullYear()-b.getFullYear();const m=n.getMonth()-b.getMonth();if(m<0||(m===0&&n.getDate()<b.getDate()))a--;return a}
+const TOOTH='<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9C4.200 5.500 5.500 3 8 3.200 9.500 3.300 10.500 4.800 12 4.800S14.500 3.300 16 3.200C18.500 3 19.800 5.500 19 9"/><path d="M5 9c.5 4 1.500 9 2.800 12 .5 1 1.500.8 1.700-.2.500-3.300 1.300-7.800 2.500-9.300 1.200 1.500 2 6 2.500 9.300.2 1 1.200 1.200 1.700.2 1.300-3 2.300-8 2.800-12"/><path d="M1.500 10c2 0 3-1.200 3.500-1.200M19 8.800c.5 0 1.500 1.200 3.500 1.200"/><path d="M2 14c2.500.5 3.500 3 4.500 7M22 14c-2.500.5-3.500 3-4.500 7M12 16.500v4.500" opacity=".65" stroke-width="1.200"/></svg>';
+
+/* ============ state + storage ============ */
+let S={v:1,patients:[],clinics:[],settings:{clinic:'',cur:'฿',num:'FDI'},nextHN:1};
+let view={page:'list',pid:null,tab:'info',q:''};
+let ui={chartId:null,mountId:null,selImg:null};
+let storage='memory';
+const imgMem={};
+const DB={db:null,ok:false,
+ open(){return new Promise(res=>{try{const r=indexedDB.open('perioprofile',1);r.onupgradeneeded=()=>{r.result.createObjectStore('kv');r.result.createObjectStore('img')};r.onsuccess=()=>{this.db=r.result;this.ok=true;res(true)};r.onerror=()=>res(false);r.onblocked=()=>res(false)}catch(e){res(false)}})},
+ get(st,k){return new Promise(res=>{if(!this.ok)return res(null);try{const q=this.db.transaction(st).objectStore(st).get(k);q.onsuccess=()=>res(q.result==null?null:q.result);q.onerror=()=>res(null)}catch(e){res(null)}})},
+ set(st,k,v){return new Promise(res=>{if(!this.ok)return res(false);try{const t=this.db.transaction(st,'readwrite');t.objectStore(st).put(v,k);t.oncomplete=()=>res(true);t.onerror=()=>res(false);t.onabort=()=>res(false)}catch(e){res(false)}})},
+ del(st,k){return new Promise(res=>{if(!this.ok)return res(false);try{const t=this.db.transaction(st,'readwrite');t.objectStore(st).delete(k);t.oncomplete=()=>res(true);t.onerror=()=>res(false)}catch(e){res(false)}})},
+ keys(st){return new Promise(res=>{if(!this.ok)return res([]);try{const q=this.db.transaction(st).objectStore(st).getAllKeys();q.onsuccess=()=>res(q.result||[]);q.onerror=()=>res([])}catch(e){res([])}})},
+ clear(){return new Promise(res=>{if(!this.ok)return res(false);try{const t=this.db.transaction(['kv','img'],'readwrite');t.objectStore('kv').clear();t.objectStore('img').clear();t.oncomplete=()=>res(true);t.onerror=()=>res(false)}catch(e){res(false)}})}
+};
+let saveT;
+function save(){try{const ep=view&&view.page==='patient'&&P();if(ep){ep.updated=Date.now();if(isMountTab()){const lm=curMount(ep);if(lm)ep.lastView={tab:view.tab,mount:lm.id}}}}catch(e){}histSnap();clearTimeout(saveT);setSaved('Saving…');saveT=setTimeout(async()=>{const ok=await DB.set('kv','state',S);setSaved(ok?'Saved':'Not saved (storage unavailable)')},350)}
+
+/* ============ undo / redo: snapshots of the whole data state (images stay in the browser store, so removed pictures can be brought back) ============ */
+const hist={u:[],r:[],last:null,t:0};
+function updUndo(){$$('[data-act=undo]').forEach(b=>b.disabled=!hist.u.length);$$('[data-act=redo]').forEach(b=>b.disabled=!hist.r.length)}
+function histInit(){try{hist.u=[];hist.r=[];hist.last=JSON.stringify(S);hist.t=0}catch(e){}updUndo()}
+function histSnap(){
+  let cur;try{cur=JSON.stringify(S)}catch(e){return}
+  if(hist.last==null){hist.last=cur;return}
+  if(cur===hist.last)return;
+  const now=Date.now();
+  if(now-hist.t>700){hist.u.push(hist.last);if(hist.u.length>80)hist.u.shift()}
+  hist.t=now;hist.last=cur;hist.r=[];updUndo();
+}
+async function histGo(dir){
+  const from=dir<0?hist.u:hist.r,to=dir<0?hist.r:hist.u;if(!from.length)return;
+  let cur;try{cur=JSON.stringify(S)}catch(e){return}
+  to.push(cur);S=JSON.parse(from.pop());hist.last=JSON.stringify(S);hist.t=0;
+  S.settings=Object.assign({clinic:'',cur:'฿',num:'FDI'},S.settings||{});S.clinics=S.clinics||[];
+  ui.sel=[];clearTimeout(saveT);
+  const p=P();if(view.page==='patient'&&!p)view={page:'list',pid:null,tab:'info',q:''};
+  await DB.set('kv','state',S);setSaved('Saved');
+  if(ui.full&&p&&curMount(p))rerender();else render();
+  updUndo();toast(dir<0?'Undone':'Redone');
+}
+const undo=()=>histGo(-1),redo=()=>histGo(1);
+document.addEventListener('keydown',e=>{
+  if(!(e.ctrlKey||e.metaKey)||e.altKey||$('.ov'))return;
+  const t=e.target;if(t.tagName==='TEXTAREA'||t.tagName==='SELECT'||(t.tagName==='INPUT'&&/^(text|number|date|search|email)$/.test(t.type||'text')))return;
+  const k=e.key.toLowerCase();
+  if(k==='z'&&!e.shiftKey){e.preventDefault();undo()}else if((k==='z'&&e.shiftKey)||k==='y'){e.preventDefault();redo()}
+});
+async function gcImages(){const used=new Set();S.patients.forEach(p=>(p.images||[]).forEach(i=>used.add(i.id)));for(const k of await DB.keys('img'))if(!used.has(k))await DB.del('img',k)}
+
+/* ============ clipboard: paste pictures from outside, copy pictures from the mount ============ */
+let clip=null;
+async function filmBlob(s){
+  const u=await getImg(s.img);if(!u)return null;
+  const im=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=u});
+  const r=((s.rot||0)%360+360)%360,sw=r%180!==0,cr=cropRect(s)||{x:0,y:0,w:1,h:1},nw=Math.round(cr.w*im.naturalWidth),nh=Math.round(cr.h*im.naturalHeight),c=document.createElement('canvas');
+  c.width=sw?nh:nw;c.height=sw?nw:nh;const x=c.getContext('2d');
+  x.translate(c.width/2,c.height/2);x.scale(s.flip?-1:1,s.flipv?-1:1);x.rotate(r*Math.PI/180);
+  try{x.filter=`brightness(${s.br||100}%) contrast(${s.ct||100}%) invert(${s.inv?1:0})`}catch(e){}
+  x.drawImage(im,cr.x*im.naturalWidth,cr.y*im.naturalHeight,cr.w*im.naturalWidth,cr.h*im.naturalHeight,-nw/2,-nh/2,nw,nh);
+  return new Promise(res=>c.toBlob(res,'image/png'));
+}
+async function copyFilms(){
+  const p=P(),m=p&&isMountTab()?curMount(p):null;if(!m)return;
+  const ids=selFilms(m).slice().sort((a,b)=>a-b);if(!ids.length){toast('Select a '+FW()+' first');return}
+  clip={pid:p.id,items:ids.map(i=>JSON.parse(JSON.stringify(m.slots[i]))),sys:false,size:0};
+  let ok=false;
+  try{const blob=await filmBlob(m.slots[ids[0]]);if(blob&&navigator.clipboard&&window.ClipboardItem){await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);ok=true;const bm=await createImageBitmap(blob);clip.w=bm.width;clip.h=bm.height;clip.size=blob.size}}catch(e){}
+  clip.sys=ok;
+  toast(ok?(ids.length>1?'Copied the first image to the clipboard (and all '+ids.length+' for pasting inside the app)':'Image copied'):'Copied for pasting inside the app (this browser blocked the system clipboard)');
+}
+/* the browser re-encodes what we put on the clipboard, so recognise our own copy by its pixel size */
+async function isOwnClip(files){
+  if(!clip||!clip.sys||files.length!==1||!clip.w)return false;
+  try{const bm=await createImageBitmap(files[0]);return bm.width===clip.w&&bm.height===clip.h}catch(e){return false}
+}
+function pasteInternal(){
+  const p=P(),m=p&&isMountTab()?curMount(p):null;if(!m||!clip)return false;
+  if(clip.pid!==p.id){toast('Copied '+FW()+'s can only be pasted into the same patient');return true}
+  const total=layout(m).flat().length,sel=SEL().filter(i=>!m.slots[i]).sort((a,b)=>a-b);
+  const free=[];for(let i=0;i<total;i++)if(!m.slots[i])free.push(i);
+  const first=sel.length?sel[0]:free[0];let tg=free.filter(i=>i>=first).concat(free.filter(i=>i<first));
+  if(tg.length<clip.items.length){toast('Not enough empty frames ('+clip.items.length+' needed)');return true}
+  clip.items.forEach((s,i)=>{m.slots[tg[i]]=JSON.parse(JSON.stringify(s))});
+  ui.sel=[];save();refreshMount();toast('Pasted '+clip.items.length+' '+FW()+(clip.items.length>1?'s':''));return true;
+}
+async function pasteFiles(files){
+  const p=P(),m=p&&isMountTab()?curMount(p):null;
+  if(!m){toast('Open a mount first, then paste');return}
+  const sel=SEL().filter(i=>!m.slots[i]).sort((a,b)=>a-b);
+  await dropFiles(files,sel.length?sel[0]:-1);toast('Pasted '+files.length+' image'+(files.length>1?'s':''));
+}
+document.addEventListener('paste',e=>{
+  if($('.ov'))return;const t=e.target;
+  if(t&&(t.tagName==='TEXTAREA'||t.tagName==='SELECT'||(t.tagName==='INPUT'&&/^(text|number|date|search|email)$/.test(t.type||'text'))))return;
+  const files=[...(e.clipboardData&&e.clipboardData.files||[])].filter(f=>f.type.startsWith('image/'));
+  if(files.length){e.preventDefault();isOwnClip(files).then(own=>{if(own)pasteInternal();else pasteFiles(files)});return}
+  const urls=urlsFrom(e.clipboardData||{getData:()=>''});
+  if(urls.length){e.preventDefault();fetchImages(urls).then(f=>{if(f.length)pasteFiles(f);else{toast('Couldn\'t read that link. Use Copy image, or download it and use ＋ Add');}});return}
+  if(clip&&!clip.sys&&pasteInternal())e.preventDefault();
+});
+
+/* pictures that arrive as a link or web-page fragment (e.g. dragged or copied out of Google Photos in a browser) */
+function urlsFrom(dt){
+  const out=[];try{
+    (dt.getData('text/uri-list')||'').split(/\r?\n/).forEach(l=>{l=l.trim();if(/^https?:\/\//i.test(l))out.push(l)});
+    const h=dt.getData('text/html');if(h){const m=h.match(/<img[^>]+src=["']([^"']+)["']/i);if(m&&/^https?:\/\//i.test(m[1]))out.push(m[1].replace(/&amp;/g,'&'))}
+    const t=(dt.getData('text/plain')||'').trim();if(/^https?:\/\/\S+$/i.test(t))out.push(t);
+  }catch(e){}
+  return [...new Set(out)];
+}
+async function fetchImages(urls){
+  for(const u of urls){try{const r=await fetch(u,{mode:'cors',credentials:'omit'});if(!r.ok)continue;const b=await r.blob();if(b.type.startsWith('image/'))return[new File([b],'photo.'+(b.type.split('/')[1]||'jpg'),{type:b.type})]}catch(e){}}
+  return [];
+}
+function googlePhotosHelp(){
+  const d=modal(`<h2>Adding pictures from Google Photos</h2>
+  <p style="margin-top:0"><b>On the web (Chrome, Edge, Safari)</b></p><ol style="margin:4px 0 10px 18px;padding:0"><li>Open the photo in Google Photos, right-click it and choose <b>Copy image</b>.</li><li>Come back here, click a frame (or hold it on iPad) and press <b>Ctrl+V</b> / <b>Paste</b>.</li></ol><p style="margin:0 0 4px">Or download the photo from Google Photos (⋮ → Download) and use <b>＋ Add</b>.</p>
+  <p><b>On iPad (Google Photos app)</b></p><ol style="margin:4px 0 10px 18px;padding:0"><li>Open the photo → <b>Share</b> → <b>Copy</b>, then hold an empty frame here and tap <b>Paste image</b>.</li><li>Or Share → <b>Save image</b> (it goes to the Photos library), then tap <b>＋ Add</b> and pick it from <b>Photo Library</b>.</li></ol>
+  <p class="muted" style="font-size:12px">Signing in to a Google account from inside this page isn't possible without a Google developer project, so the app works with the copy / download routes above.</p>
+  <div class="btns"><button class="btn" data-x="paste">Paste now</button><button class="btn" data-x="add">＋ Add from device</button><button class="btn pri" data-x="0">Close</button></div>`);
+  d.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b)return;const k=b.dataset.x;closeModal();if(k==='paste')pasteBtn();else if(k==='add'){ui.pickIdx=-1;const f=$('#fup');if(f)f.click()}});
+}
+async function pasteBtn(){
+  try{
+    const items=await navigator.clipboard.read(),files=[];
+    for(const it of items){const ty=it.types.find(x=>x.startsWith('image/'));if(ty){const b=await it.getType(ty);files.push(new File([b],'pasted.'+ty.split('/')[1],{type:ty}))}}
+    if(files.length){if(await isOwnClip(files)){pasteInternal();return}await pasteFiles(files);return}
+    if(clip&&pasteInternal())return;
+    toast('No image on the clipboard');
+  }catch(e){if(clip&&!clip.sys&&pasteInternal())return;toast('Press Ctrl+V (⌘V) to paste an image')}
+}
+document.addEventListener('keydown',e=>{
+  if(!(e.ctrlKey||e.metaKey)||e.altKey||e.shiftKey||e.key.toLowerCase()!=='c'||$('.ov'))return;
+  const t=e.target;if(t&&(t.tagName==='TEXTAREA'||t.tagName==='SELECT'||(t.tagName==='INPUT'&&/^(text|number|date|search|email)$/.test(t.type||'text'))))return;
+  if(String(window.getSelection&&window.getSelection()))return;
+  const p=P();if(!p||!isMountTab())return;const m=curMount(p);if(!m||!selFilms(m).length)return;
+  e.preventDefault();copyFilms();
+});
+function setSaved(t){const e=$('#sv');if(e)e.textContent=t}
+async function getImg(id){if(imgMem[id])return imgMem[id];const v=await DB.get('img',id);if(v)imgMem[id]=v;return v}
+function hydrate(root=document){$$('img[data-img]',root).forEach(async el=>{if(el.dataset.done===el.dataset.img)return;const u=await getImg(el.dataset.img);if(u&&el.isConnected){el.src=u;el.dataset.done=el.dataset.img}})}
+
+/* ============ domain constants ============ */
+const UP=[18,17,16,15,14,13,12,11,21,22,23,24,25,26,27,28];
+const LO=[48,47,46,45,44,43,42,41,31,32,33,34,35,36,37,38];
+const ALL=[...UP,...LO];
+const uni=f=>{const q=Math.floor(f/10),n=f%10;return q===1?9-n:q===2?8+n:q===3?25-n:24+n};
+const tn=f=>S.settings.num==='UNI'?uni(f):f;
+const ORD=f=>{const q=Math.floor(f/10);return (q===1||q===4)?[0,1,2]:[2,1,0]}; // site idx: 0 distal,1 mid,2 mesial -> screen order
+const SITE_LBL=['distal','mid','mesial'];
+const MED=[['htn','Hypertension'],['dm','Diabetes'],['cvd','Heart disease'],['valve','Prosthetic valve / joint'],['bleed','Bleeding disorder'],['anticoag','Anticoagulant / antiplatelet'],['asthma','Asthma / COPD'],['preg','Pregnant / breastfeeding'],['osteo','Osteoporosis / bisphosphonate'],['hep','Hepatitis'],['hiv','HIV'],['kidney','Kidney disease'],['epi','Epilepsy'],['rad','Head & neck radiation'],['immuno','Immunosuppressed']];
+const PHASES={1:'Phase I – Urgent / systemic',2:'Phase II – Initial (etiology control)',3:'Phase III – Corrective (surgical / restorative)',4:'Phase IV – Maintenance'};
+const STATUS=[['planned','Planned'],['accepted','Accepted'],['progress','In progress'],['completed','Completed'],['declined','Declined']];
+const PROCS=['Oral hygiene instruction','Supragingival scaling / prophylaxis','Scaling & root planing','Re-evaluation','Periodontal maintenance','Local antimicrobial delivery','Occlusal adjustment','Occlusal splint','Splinting','Open flap debridement','Osseous resective surgery','Regenerative surgery (GTR / bone graft)','Crown lengthening','Free gingival graft','Connective tissue graft','Coronally advanced flap','Frenectomy','Extraction','Implant placement','Implant restoration','Composite restoration','Crown','Bridge','Root canal treatment','Core build-up','Denture','Orthodontic consult','Referral'];
+const XTYPES=['Periapical','Bitewing','Panoramic','Cephalometric','CBCT slice','Intraoral photo','Other'];
+
+/* ============ models ============ */
+const blankSide=()=>({pd:['','',''],gm:['','',''],bop:[0,0,0],pl:[0,0,0]});
+const blankTooth=src=>({x:src?src.x:0,imp:src?src.imp:0,mob:'',fur:'',b:blankSide(),l:blankSide()});
+function newChart(copy){const t={};ALL.forEach(f=>t[f]=blankTooth(copy&&copy.t[f]));return {id:uid(),date:today(),note:'',dx:{stage:'',grade:'',extent:'',text:''},t}}
+function newPatient(){const p={id:uid(),hn:'',clinic:'',star:false,cts:Date.now(),updated:Date.now(),name:'',dob:'',sex:'',phone:'',email:'',address:'',occupation:'',ecName:'',ecPhone:'',complaint:'',allergies:'',meds:'',medNotes:'',med:{},smoke:'',dentalHx:'',brushing:'',interdental:'',notes:'',created:today(),charts:[],plan:[],images:[],mounts:[]};S.patients.push(p);return p}
+const P=()=>S.patients.find(p=>p.id===view.pid);
+const pname=p=>p.name||'(unnamed patient)';
+function curChart(p){const cs=p.charts;let c=cs.find(c=>c.id===ui.chartId);if(!c&&cs.length){c=cs[cs.length-1];ui.chartId=c.id}return c}
+function curMount(p){const ms=p.mounts.filter(m=>mkind(m)===curKind());let m=ms.find(m=>m.id===ui.mountId);if(!m&&ms.length){m=ms[ms.length-1];ui.mountId=m.id}return m}
+const sortCharts=p=>p.charts.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
+
+/* ============ modal ============ */
+function closeModal(){$$('.ov').forEach(e=>e.remove())}
+function modal(html,wide){closeModal();const d=document.createElement('div');d.className='ov';d.innerHTML=`<div class="mod ${wide?'wide':''}">${html}</div>`;d.addEventListener('mousedown',e=>{if(e.target===d)closeModal()});host().appendChild(d);return d}
+function ask(msg,ok){return new Promise(res=>{const d=modal(`<p style="margin-top:0">${esc(msg)}</p><div class="btns"><button class="btn" data-x="0">Cancel</button><button class="btn danger fill" data-x="1">${esc(ok||'Delete')}</button></div>`);d.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(b){closeModal();res(b.dataset.x==='1')}});d.addEventListener('mousedown',e=>{if(e.target===d)res(false)})})}
+
+/* ============ render: shell ============ */
+function render(){
+  $('#app').innerHTML=header()+`<div class="wrap">${view.page==='list'?listView():patientView()}</div>`;
+  hydrate();applyBar();
+}
+function header(){
+  return `<header class="top"><div class="brand" data-act="home"><span class="logo">${TOOTH}</span>PerioProfile</div><div class="sp"></div>${S.settings.clinic?`<span class="clinic">${esc(S.settings.clinic)}</span>`:''}<span id="sv" style="font-size:12px;opacity:.75"></span><button class="btn" data-act="undo" title="Undo (Ctrl+Z)" ${hist.u.length?'':'disabled'}>↶</button><button class="btn" data-act="redo" title="Redo (Ctrl+Shift+Z)" ${hist.r.length?'':'disabled'}>↷</button><button class="btn" data-act="settings">Settings &amp; backup</button></header>`+
+  (storage!=='idb'?`<div class="warn">Browser storage isn't available here, so data will be lost when you close this page. Use Settings → Export backup often, or open the downloaded HTML file directly from your computer.</div>`:'');
+}
+
+/* ============ patient list ============ */
+let plv={sort:'name',dir:1,clinic:'',star:false,tags:[],sel:[]};
+const DEF_TAGS=['FGG','CTG','Root coverage','Regeneration','EMD','PAOO','EPL'];
+const tagList=()=>S.tags||(S.tags=DEF_TAGS.slice());
+const ptags=p=>p.tags||[];
+const tagChips=p=>ptags(p).map(t=>`<span class="chip t">${esc(t)}</span>`).join('');
+function tagBox(p){return tagList().map(t=>`<span class="tg ${ptags(p).includes(t)?'on':''}" data-act="ptag" data-t="${esc(t)}">${esc(t)}</span>`).join('')+`<span class="tg add" data-act="tag-new">＋ New tag</span>`}
+function tagFilter(){const l=tagList();return S.patients.length||l.length?`<div id="tagf" style="margin-top:8px"><span class="muted" style="font-size:12px;margin-right:6px">Tags:</span>${l.map(t=>`<span class="tg ${plv.tags.includes(t)?'on':''}" data-act="ptagf" data-t="${esc(t)}">${esc(t)}</span>`).join('')}<span class="tg add" data-act="tag-new-list">＋ New tag</span>${plv.tags.length?`<a href="#" data-act="ptagf-clear" style="font-size:12px;margin-left:4px">clear</a>`:''}</div>`:''}
+const tsOf=p=>p.cts||Date.parse(p.created)||0,edOf=p=>p.updated||tsOf(p);
+const dOf=t=>t?isoDate(new Date(t)):'';
+function plVisible(){
+  const q=view.q.trim().toLowerCase();
+  let ps=S.patients.filter(p=>(!q||[p.name,p.hn,p.clinic,...ptags(p)].join(' ').toLowerCase().includes(q))&&(!plv.clinic||(plv.clinic==='__none'?!p.clinic:p.clinic===plv.clinic))&&(!plv.star||p.star)&&plv.tags.every(t=>ptags(p).includes(t)));
+  const k=plv.sort,d=plv.dir;
+  const cmp={name:(a,b)=>pname(a).localeCompare(pname(b)),
+    hn:(a,b)=>!a.hn&&b.hn?1:a.hn&&!b.hn?-1:String(a.hn||'').localeCompare(String(b.hn||''),undefined,{numeric:true}),
+    clinic:(a,b)=>!a.clinic&&b.clinic?1:a.clinic&&!b.clinic?-1:String(a.clinic||'').localeCompare(String(b.clinic||'')),
+    added:(a,b)=>tsOf(a)-tsOf(b),edited:(a,b)=>edOf(a)-edOf(b)}[k]||((a,b)=>0);
+  return ps.sort((a,b)=>d*cmp(a,b)||pname(a).localeCompare(pname(b)));
+}
+function listView(){
+  const cl=[...new Set([...(S.clinics||[]),...S.patients.map(p=>p.clinic).filter(Boolean)])].sort((a,b)=>a.localeCompare(b));
+  return `<div class="row" style="gap:8px"><input type="search" id="q" placeholder="Search name, HN, clinic…" value="${esc(view.q)}" style="max-width:300px"><select id="pclinic" title="Filter by clinic"><option value="">All clinics</option>${cl.map(c=>`<option value="${esc(c)}" ${plv.clinic===c?'selected':''}>${esc(c)}</option>`).join('')}<option value="__none" ${plv.clinic==='__none'?'selected':''}>(no clinic)</option></select><button class="btn ${plv.star?'pri':''}" data-act="pstar-filter" id="pstarf" title="Show only starred patients">★ Starred</button><div class="sp"></div><button class="btn pri" data-act="new-patient">+ New patient</button></div><div id="tagfw">${tagFilter()}</div><div id="plist" style="margin-top:10px">${listCards()}</div>`;
+}
+function listCards(){
+  const ps=plVisible();plv.sel=plv.sel.filter(id=>S.patients.some(p=>p.id===id));
+  if(!S.patients.length)return `<div class="empty card">No patients yet.<br><button class="btn pri" data-act="new-patient">Add the first patient</button></div>`;
+  const n=plv.sel.length,allSel=ps.length&&ps.every(p=>plv.sel.includes(p.id));
+  const th=(k,t,cls='')=>`<th class="srt ${cls}" data-act="psort" data-k="${k}">${t}${plv.sort===k?(plv.dir>0?' ▲':' ▼'):''}</th>`;
+  const bulk=n?`<div class="bulk"><b>${n} selected</b><button class="btn" data-act="pbulk-html">Export .html</button><button class="btn" data-act="pbulk-star">★ Star</button><button class="btn" data-act="pbulk-unstar">☆ Unstar</button><button class="btn danger" data-act="pbulk-del">Delete</button><span class="sp"></span><button class="btn" data-act="pbulk-clear">Clear selection</button></div>`:'';
+  const rows=ps.map(p=>{const on=plv.sel.includes(p.id);
+    return `<tr class="${on?'on':''}" data-act="open" data-id="${p.id}"><td class="ck" data-act="psel" data-id="${p.id}"><input type="checkbox" ${on?'checked':''} tabindex="-1"></td><td class="st" data-act="pstar" data-id="${p.id}"><span class="star ${p.star?'on':''}" title="${p.star?'Unstar':'Star'}">${p.star?'★':'☆'}</span></td><td><b>${esc(pname(p))}</b></td><td>${esc(p.hn||'')}</td><td>${esc(p.clinic||'')}</td><td>${tagChips(p)}</td><td class="muted" title="${new Date(tsOf(p)).toLocaleString()}">${dOf(tsOf(p))}</td><td class="muted" title="${new Date(edOf(p)).toLocaleString()}">${dOf(edOf(p))}</td></tr>`}).join('');
+  return `${bulk}<div class="card" style="padding:0;overflow:auto"><table class="ptbl"><thead><tr><th class="ck" data-act="psel-all"><input type="checkbox" ${allSel?'checked':''} tabindex="-1" title="Select all shown"></th><th class="st"></th>${th('name','Name')}${th('hn','HN')}${th('clinic','Clinic')}<th>Tags</th>${th('added','Added')}${th('edited','Edited')}</tr></thead><tbody>${rows||`<tr><td colspan="8" class="empty">No match.</td></tr>`}</tbody></table></div><div class="muted" style="font-size:12px;margin-top:6px">${ps.length} of ${S.patients.length} patient${S.patients.length===1?'':'s'}</div>`;
+}
+function refreshList(){const e=$('#plist');if(e)e.innerHTML=listCards();const tw=$('#tagfw');if(tw)tw.innerHTML=tagFilter();const b=$('#pstarf');if(b)b.classList.toggle('pri',plv.star)}
+
+/* ============ patient shell ============ */
+function patientView(){
+  const p=P();if(!p){view.page='list';return listView()}
+  const tabs=[['info','Profile'],['xray','Radiographs'],['photo','Photographs']];
+  return `<div class="row" style="margin-bottom:10px"><button class="btn" data-act="home">← Patients</button></div><div id="phead" class="card">${pHead(p)}</div><div class="tabs">${tabs.map(([k,n])=>`<div class="tab ${view.tab===k?'on':''}" data-act="tab" data-tab="${k}">${n}</div>`).join('')}</div><div id="tab">${tabHtml(p)}</div>`;
+}
+function pHead(p){
+  return `<div class="row"><div><button class="starbtn ${p.star?'on':''}" data-act="pstar" data-id="${p.id}" title="${p.star?'Unstar':'Star'} this patient">★</button><b style="font-size:18px">${esc(pname(p))}</b> ${p.hn?`<span class="muted">HN ${esc(p.hn)}</span>`:''}</div><div class="sp"></div><div style="text-align:right">${tagChips(p)}${p.clinic?`<span class="chip">${esc(p.clinic)}</span>`:''}</div></div>`;
+}
+function refreshHead(){const p=P(),e=$('#phead');if(p&&e)e.innerHTML=pHead(p)}
+function tabHtml(p){return view.tab==='info'?infoTab(p):view.tab==='perio'?perioTab(p):view.tab==='plan'?planTab(p):xrayTab(p)}
+const isMountTab=()=>view.tab==='xray'||view.tab==='photo';
+const curKind=()=>view.tab==='photo'?'photo':'xray';
+const FW=()=>curKind()==='photo'?'photo':'film';
+const mkind=m=>m.kind||'xray';
+let barHidden=false;try{barHidden=localStorage.getItem('pp-bar')==='1'}catch(e){}
+function applyBar(){document.body.classList.toggle('nobar',barHidden&&!!$('#mwrap'));if(ui.full)fitMount()}
+function renderTab(){ui.sel=[];if(ui.full){ui.full=false;document.body.style.overflow='';try{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}catch(e){}}const p=P();$('#tab').innerHTML=tabHtml(p);hydrate();applyBar()}
+
+/* ============ profile tab ============ */
+function fld(p,k,label,type){return `<label class="f">${label}<input type="${type||'text'}" data-f="${k}" value="${esc(p[k])}"></label>`}
+function clinicSel(p){
+  const l=[...new Set([...(S.clinics||[]),...(p.clinic?[p.clinic]:[])])];
+  return `<label class="f">Clinic<select data-f="clinic"><option value="">— none —</option>${l.map(c=>`<option value="${esc(c)}" ${p.clinic===c?'selected':''}>${esc(c)}</option>`).join('')}<option value="__add">＋ Add new clinic…</option></select></label>`;
+}
+function addClinicModal(p){
+  const d=modal(`<h2>Add a clinic</h2><label class="f">Clinic name<input type="text" id="cl-n" maxlength="80"></label><div class="btns"><button class="btn" data-x="0">Cancel</button><button class="btn pri" data-x="1">Add</button></div>`);
+  const t=$('#cl-n',d);t.focus();
+  const done=ok=>{const v=t.value.trim();closeModal();if(ok&&v){S.clinics=S.clinics||[];if(!S.clinics.includes(v))S.clinics.push(v);p.clinic=v;save()}renderTab();refreshHead()};
+  t.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();done(true)}});
+  d.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(b)done(b.dataset.x==='1')});
+}
+function addTag(v,p){v=(v||'').trim();if(!v)return false;const l=tagList(),ex=l.find(t=>t.toLowerCase()===v.toLowerCase()),name=ex||v;if(!ex)l.push(name);if(p){p.tags=ptags(p);if(!p.tags.includes(name))p.tags.push(name)}save();return true}
+function newTagModal(p){
+  const d=modal(`<h2>New tag</h2><label class="f">Tag name<input type="text" id="tg-n" maxlength="40" placeholder="e.g. Tunnel technique"></label><div class="btns"><button class="btn" data-x="0">Cancel</button><button class="btn pri" data-x="1">Add</button></div>`);
+  const t=$('#tg-n',d);t.focus();
+  const done=ok=>{const v=t.value;closeModal();if(ok&&addTag(v,p)){const b=$('#tagbox');if(b&&p)b.innerHTML=tagBox(p);if(p)refreshHead();if(view.page==='list')refreshList()}};
+  t.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();done(true)}});
+  d.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(b)done(b.dataset.x==='1')});
+}
+function infoTab(p){
+  return `<div class="card"><h2>Patient information</h2>
+  <div class="grid g3">${fld(p,'name','Name')}${fld(p,'hn','HN')}${clinicSel(p)}</div>
+  <div style="margin-top:12px"><div class="muted" style="font-size:12px;margin-bottom:4px">Tags (choose as many as you like)</div><div id="tagbox">${tagBox(p)}</div></div>
+  <div class="btns" style="justify-content:space-between"><span class="muted">Added ${esc(p.created)}</span><button class="btn danger" data-act="del-patient">Delete patient</button></div></div>`;
+}
+
+/* ============ perio chart ============ */
+const pdc=v=>v===''?'':v>=6?'d3':v>=4?'d2':'d1';
+const calOf=(pd,gm)=>pd===''?'':pd+(gm===''?0:gm);
+function stats(ch){
+  const r={teeth:0,miss:0,sites:0,sum:0,n45:0,n6:0,bop:0,pl:0,den:0,maxPD:0,maxCAL:0};
+  ALL.forEach(f=>{const t=ch.t[f];if(t.x){r.miss++;return}r.teeth++;r.den+=6;
+    ['b','l'].forEach(s=>{for(let i=0;i<3;i++){const pd=t[s].pd[i];
+      if(t[s].bop[i])r.bop++;if(t[s].pl[i])r.pl++;
+      if(pd!==''){r.sites++;r.sum+=pd;if(pd>=6)r.n6++;else if(pd>=4)r.n45++;r.maxPD=Math.max(r.maxPD,pd);r.maxCAL=Math.max(r.maxCAL,calOf(pd,t[s].gm[i]))}}})});
+  r.mean=r.sites?r.sum/r.sites:null;r.bopP=r.den?100*r.bop/r.den:null;r.plP=r.den?100*r.pl/r.den:null;return r;
+}
+function prevChart(p,ch){const i=p.charts.indexOf(ch);return i>0?p.charts[i-1]:null}
+function summaryHtml(p,ch){
+  const s=stats(ch),pv=prevChart(p,ch),ps=pv&&stats(pv);
+  const dl=(a,b,dec,unit)=>{if(a==null||b==null)return'';const d=a-b;if(Math.abs(d)<0.005)return`<span class="dl">±0</span>`;return `<span class="dl ${d<0?'good':'bad'}">${d>0?'+':''}${d.toFixed(dec)}${unit||''}</span>`};
+  const f=(v,d,u)=>v==null?'–':v.toFixed(d)+(u||'');
+  const tile=(l,v,d)=>`<div class="stat"><small>${l}</small><b>${v}</b>${d||'&nbsp;'}</div>`;
+  return tile('Teeth present',s.teeth,'<small>'+s.miss+' missing</small>')+
+   tile('Mean PD',f(s.mean,2,' mm'),ps?dl(s.mean,ps.mean,2):'')+
+   tile('Sites PD 4–5 mm',s.n45,ps?dl(s.n45,ps.n45,0):'')+
+   tile('Sites PD ≥6 mm',s.n6,ps?dl(s.n6,ps.n6,0):'')+
+   tile('BOP',f(s.bopP,0,'%'),ps?dl(s.bopP,ps.bopP,0,'%'):'')+
+   tile('Plaque',f(s.plP,0,'%'),ps?dl(s.plP,ps.plP,0,'%'):'')+
+   tile('Max PD',s.sites?s.maxPD+' mm':'–')+tile('Max CAL',s.sites?s.maxCAL+' mm':'–');
+}
+function perioTab(p){
+  const ch=curChart(p);
+  if(!ch)return `<div class="card empty">No periodontal exam recorded yet.<br><button class="btn pri" data-act="new-chart">Start first exam</button></div>`;
+  const sel=(k,opts)=>`<label class="f">${k[0].toUpperCase()+k.slice(1)}<select data-dx="${k}">${opts.map(o=>`<option ${ch.dx[k]===o?'selected':''}>${o}</option>`).join('')}</select></label>`;
+  return `<div class="card"><div class="row"><label class="f" style="min-width:190px">Exam<select data-act="pick-chart" id="chsel">${p.charts.map(c=>`<option value="${c.id}" ${c.id===ch.id?'selected':''}>${esc(c.date)}</option>`).join('')}</select></label>
+  <label class="f">Date<input type="date" data-cf="date" value="${esc(ch.date)}"></label>
+  <label class="f" style="flex:1;min-width:200px">Examiner / note<input type="text" data-cf="note" value="${esc(ch.note)}"></label>
+  <div class="sp"></div><button class="btn pri" data-act="new-chart">+ New exam</button><button class="btn" data-act="pdf">Export PDF</button><button class="btn" data-act="img">Export image</button><button class="btn danger" data-act="del-chart">Delete exam</button></div>
+  <div class="grid g3" style="margin-top:10px">${sel('stage',['','Healthy','Gingivitis','Stage I','Stage II','Stage III','Stage IV'])}${sel('grade',['','Grade A','Grade B','Grade C'])}${sel('extent',['','Localized','Generalized','Molar/incisor pattern'])}</div>
+  <label class="f" style="margin-top:8px">Periodontal diagnosis / assessment<input type="text" data-dx="text" value="${esc(ch.dx.text)}"></label>
+  <div class="stats" id="csum">${summaryHtml(p,ch)}</div></div>
+  <div class="card" style="margin-top:12px;padding:10px"><div class="legend" style="margin:0 0 6px">Type values and the cursor moves on automatically (←/→/Enter also move). <b>Rec</b>: gingival recession = +, overgrowth = −. <b>CAL</b> = PD + Rec. Click a tooth number to cycle present → missing → implant. Click BOP / PI cells to toggle. Sites run distal–mid–mesial for each tooth.</div>
+  <div class="scroll" id="archU">${archHtml(ch,'U')}</div><div class="scroll" id="archL">${archHtml(ch,'L')}</div>
+  <div class="legend"><span class="chip" style="background:#f0fdf4">PD ≤3</span><span class="chip" style="background:#fef3c7">PD 4–5</span><span class="chip" style="background:#fecaca">PD ≥6</span> <span style="color:var(--red)">● BOP</span> <span style="color:#2563eb">▪ Plaque</span></div></div>`;
+}
+const CW=26;
+function inputCell(t,f,s,k,i,d){const v=t[s][k][i];return `<td class="c ${k==='pd'?pdc(v):''} ${d===0?'gl':''}"><input class="n" type="text" inputmode="numeric" maxlength="3" autocomplete="off" data-t="${f}" data-s="${s}" data-k="${k}" data-i="${i}" value="${v}" ${t.x?'disabled':''} title="${f} ${SITE_LBL[i]}"></td>`}
+function archHtml(ch,arch){
+  const teeth=arch==='U'?UP:LO;
+  const sides=arch==='U'?[['b','Buccal'],['l','Palatal']]:[['l','Lingual'],['b','Buccal']];
+  const each=fn=>teeth.map(f=>ORD(f).map((i,d)=>fn(f,i,d)).join('')).join('');
+  let h=`<table class="pc"><tbody>`;
+  h+=`<tr><th class="lab">${arch==='U'?'Upper':'Lower'}</th>${teeth.map(f=>{const t=ch.t[f];return `<th class="tn ${t.x?'miss':t.imp?'imp':''}" colspan="3" data-act="tooth" data-t="${f}">${tn(f)}${t.imp?' <small>I</small>':''}</th>`}).join('')}</tr>`;
+  [['mob','Mobility',['','0','1','2','3']],['fur','Furcation',['','0','I','II','III']]].forEach(([k,lab,opts])=>{
+    h+=`<tr><th class="lab">${lab}</th>${teeth.map(f=>{const t=ch.t[f];return `<td colspan="3" class="c" style="border-left:2px solid #9fb3bb"><select data-tm="${k}" data-t="${f}" ${t.x?'disabled':''}>${opts.map((o,ix)=>`<option value="${ix===0?'':ix-1}" ${String(t[k])===(ix===0?'':String(ix-1))?'selected':''}>${o}</option>`).join('')}</select></td>`}).join('')}</tr>`});
+  sides.forEach(([s,name])=>{
+    h+=`<tr><th class="lab">${name} PD</th>${each((f,i,d)=>inputCell(ch.t[f],f,s,'pd',i,d))}</tr>`;
+    h+=`<tr><th class="lab">${name} Rec</th>${each((f,i,d)=>inputCell(ch.t[f],f,s,'gm',i,d))}</tr>`;
+    h+=`<tr><th class="lab">${name} CAL</th>${each((f,i,d)=>{const t=ch.t[f];return `<td class="c cal ${d===0?'gl':''}" data-cal="${f}-${s}-${i}">${t.x?'':calOf(t[s].pd[i],t[s].gm[i])}</td>`})}</tr>`;
+    h+=`<tr><th class="lab">${name} BOP</th>${each((f,i,d)=>{const t=ch.t[f];return `<td class="c tg ${t[s].bop[i]?'bop':''} ${d===0?'gl':''}" ${t.x?'':`data-act="tg" data-t="${f}" data-s="${s}" data-k="bop" data-i="${i}"`}>●</td>`})}</tr>`;
+    h+=`<tr><th class="lab">${name} PI</th>${each((f,i,d)=>{const t=ch.t[f];return `<td class="c tg ${t[s].pl[i]?'pl':''} ${d===0?'gl':''}" ${t.x?'':`data-act="tg" data-t="${f}" data-s="${s}" data-k="pl" data-i="${i}"`}>▪</td>`})}</tr>`;
+    h+=`<tr><th class="lab"></th><td class="gcell" colspan="48" id="g-${arch}-${s}">${graph(ch,arch,s)}</td></tr>`;
+  });
+  return h+`</tbody></table>`;
+}
+function graph(ch,arch,s){
+  const teeth=arch==='U'?UP:LO,up=arch==='U',H=78,cy=up?H-18:18,dir=up?-1:1,sc=4,W=48*CW;
+  let g=`<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="display:block">`;
+  g+=`<line x1="0" x2="${W}" y1="${cy}" y2="${cy}" stroke="#94a3b8" stroke-dasharray="3 3"/>`;
+  teeth.forEach((f,j)=>{const t=ch.t[f];if(t.x)return;
+    g+=`<rect x="${j*3*CW+3}" y="${up?cy:0}" width="${3*CW-6}" height="${up?H-cy:cy}" rx="5" fill="${t.imp?'#ddd6fe':'#eef2f5'}"/>`;
+    const ord=ORD(f),M=[],B=[];let any=false,mx=0;
+    ord.forEach((i,d)=>{const pd=t[s].pd[i];if(pd==='')return;any=true;mx=Math.max(mx,pd);const gm=t[s].gm[i]===''?0:t[s].gm[i];const x=(j*3+d+.5)*CW;
+      const ym=Math.max(2,Math.min(H-2,cy+dir*gm*sc)),yb=Math.max(2,Math.min(H-2,cy+dir*(gm+pd)*sc));M.push([x,ym]);B.push([x,yb])});
+    if(!any)return;
+    const pts=a=>a.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ');
+    g+=`<polygon points="${pts(M)} ${pts(B.slice().reverse())}" fill="${mx>=6?'#f87171':mx>=4?'#fbbf24':'#86efac'}" fill-opacity=".55"/>`;
+    g+=`<polyline points="${pts(M)}" fill="none" stroke="#16a34a" stroke-width="1.5"/><polyline points="${pts(B)}" fill="none" stroke="#b91c1c" stroke-width="1.5"/>`;
+  });
+  return g+'</svg>';
+}
+function onSiteInput(el){
+  const p=P(),ch=curChart(p);if(!ch)return;
+  const f=+el.dataset.t,s=el.dataset.s,k=el.dataset.k,i=+el.dataset.i;let v=el.value.trim();
+  if(!/^-?\d{0,2}$/.test(v)){el.value=el.dataset.prev||'';return}
+  el.dataset.prev=v;
+  const n=(v===''||v==='-')?'':parseInt(v,10);
+  ch.t[f][s][k][i]=n;
+  const t=ch.t[f];
+  if(k==='pd')el.parentElement.className=el.parentElement.className.replace(/\bd[123]\b/g,'').trim()+(' '+pdc(n));
+  const cal=$(`[data-cal="${f}-${s}-${i}"]`);if(cal)cal.textContent=calOf(t[s].pd[i],t[s].gm[i]);
+  const arch=UP.includes(f)?'U':'L';const gc=$('#g-'+arch+'-'+s);if(gc)gc.innerHTML=graph(ch,arch,s);
+  $('#csum').innerHTML=summaryHtml(p,ch);save();
+  const adv=(v.length===2)||(v.length===1&&/\d/.test(v)&&(+v>=2||v==='0'&&k==='gm'));
+  if(adv&&v!=='-')nextInput(el,1);
+}
+function nextInput(el,dir){const tbl=el.closest('table');const list=$$('input.n:not(:disabled)',tbl);const ix=list.indexOf(el)+dir;if(list[ix]){list[ix].focus();list[ix].select()}}
+
+/* ============ treatment plan ============ */
+function planTab(p){
+  const money=n=>(S.settings.cur||'')+Number(n||0).toLocaleString(undefined,{maximumFractionDigits:2});
+  let h=`<div class="card"><div class="row"><h2 style="margin:0">Treatment plan</h2><div class="sp"></div><button class="btn" data-act="suggest">Suggest from latest perio exam</button><button class="btn" data-act="pdf">Export PDF</button><button class="btn" data-act="img">Export image</button></div><div class="stats" id="ptot">${planTotals(p)}</div>`;
+  if(!p.plan.length)h+=`<div class="empty">No items yet. Add items under a phase below${p.charts.length?', or use “Suggest from latest perio exam”':''}.</div>`;
+  h+=`<datalist id="procs">${PROCS.map(x=>`<option value="${esc(x)}">`).join('')}</datalist><table class="pl"><thead><tr><th style="width:110px">Tooth / area</th><th>Procedure</th><th style="width:120px">Phase</th><th style="width:120px">Status</th><th style="width:100px">Fee (${esc(S.settings.cur)})</th><th>Note</th><th style="width:30px"></th></tr></thead><tbody>`;
+  [1,2,3,4].forEach(ph=>{const items=p.plan.filter(i=>i.phase===ph);
+    h+=`<tr class="ph"><td colspan="6">${PHASES[ph]} <span class="muted" style="font-weight:400">· ${items.length} item${items.length===1?'':'s'}</span></td><td><button class="btn sm" data-act="add-item" data-phase="${ph}" title="Add item">+</button></td></tr>`;
+    items.forEach(it=>{h+=`<tr class="st-${it.status}" data-id="${it.id}"><td><input type="text" data-pi="tooth" value="${esc(it.tooth)}" placeholder="e.g. 16, UR"></td><td><input type="text" list="procs" data-pi="proc" value="${esc(it.proc)}"></td><td><select data-pi="phase">${[1,2,3,4].map(x=>`<option value="${x}" ${x===it.phase?'selected':''}>${PHASES[x].split(' –')[0]}</option>`).join('')}</select></td><td><select data-pi="status">${STATUS.map(([k,n])=>`<option value="${k}" ${k===it.status?'selected':''}>${n}</option>`).join('')}</select></td><td><input type="number" min="0" step="any" data-pi="fee" value="${esc(it.fee)}"></td><td><input type="text" data-pi="note" value="${esc(it.note)}"></td><td><button class="btn sm danger" data-act="del-item" data-id="${it.id}">✕</button></td></tr>`})});
+  return h+`</tbody></table></div>`;
+}
+function planTotals(p){
+  const money=n=>(S.settings.cur||'')+Number(n||0).toLocaleString(undefined,{maximumFractionDigits:2});
+  const act=p.plan.filter(i=>i.status!=='declined'),tot=act.reduce((a,i)=>a+(+i.fee||0),0),done=act.filter(i=>i.status==='completed').reduce((a,i)=>a+(+i.fee||0),0);
+  const cnt=act.filter(i=>i.status==='completed').length;
+  const tile=(l,v,s)=>`<div class="stat"><small>${l}</small><b>${v}</b><small>${s||'&nbsp;'}</small></div>`;
+  return tile('Plan total',money(tot),'excl. declined')+tile('Completed',money(done),cnt+' of '+act.length+' items')+tile('Remaining',money(tot-done),'')+tile('Declined',p.plan.filter(i=>i.status==='declined').length,'items');
+}
+function suggestPlan(p){
+  const ch=p.charts[p.charts.length-1];if(!ch)return 0;
+  const Q=[['UR',1],['UL',2],['LL',3],['LR',4]];let n=0;
+  const add=(tooth,proc,phase)=>{if(p.plan.some(i=>i.tooth===tooth&&i.proc===proc))return;p.plan.push({id:uid(),tooth,proc,phase,status:'planned',fee:'',note:'From perio exam '+ch.date});n++};
+  add('Full mouth','Oral hygiene instruction',2);
+  Q.forEach(([name,q])=>{const hit=ALL.some(f=>Math.floor(f/10)===q&&!ch.t[f].x&&['b','l'].some(s=>ch.t[f][s].pd.some(v=>v!==''&&v>=4)));if(hit)add(name,'Scaling & root planing',2)});
+  if(n>1){add('Full mouth','Re-evaluation',2);add('Full mouth','Periodontal maintenance',4)}
+  return n;
+}
+
+/* ============ radiographs ============ */
+const PA='1/1',BW='1/1'; // every film slot has the same size, so portrait and landscape films fit equally
+const UPAL=['UR Molar','UR Premolar','UR Canine','Upper Incisors','UL Canine','UL Premolar','UL Molar'];
+const LPAL=['LR Molar','LR Premolar','LR Canine','Lower Incisors','LL Canine','LL Premolar','LL Molar'];
+const UPA8=['UR Molar','UR Premolar','UR Canine','UR Incisor','UL Incisor','UL Canine','UL Premolar','UL Molar'];
+const LPA8=['LR Molar','LR Premolar','LR Canine','LR Incisor','LL Incisor','LL Canine','LL Premolar','LL Molar'];
+const BW4=['R Molar BW','R Premolar BW','L Premolar BW','L Molar BW'];
+const tplKeys=()=>(curKind()==='photo'?['phstd','phintra','phextra','custom']:['fmx18','fmx20','bw4','bw2','pano','custom']).concat(tpls().filter(t=>t.kind===curKind()&&t.frames&&t.frames.length).map(t=>'u:'+t.id));
+const mk=(a,ar)=>a.map(l=>({l,a:ar}));
+const PTPL={phstd:'Standard series – 9 photos',phintra:'Intraoral – 5 views',phextra:'Extraoral – 3 views'};
+const TPL0={phstd:PTPL.phstd,phintra:PTPL.phintra,phextra:PTPL.phextra,fmx18:'FMX – 18 films (14 PA + 4 BW)',fmx20:'FMX – 20 films (16 PA + 4 BW)',bw4:'4 Bitewings',bw2:'2 Bitewings',pano:'Panoramic',custom:'Custom grid'};
+const tpls=()=>S.tpls||(S.tpls=[]);
+const utpl=k=>typeof k==='string'&&k.startsWith('u:')?tpls().find(t=>'u:'+t.id===k):null;
+const TPL=new Proxy(TPL0,{get:(t,k)=>t[k]||(utpl(k)||{}).name});
+const freeT=m=>{const t=utpl(m.tpl);return t&&t.frames&&t.frames.length?t:null};
+const PAR=m=>mkind(m)==='photo'?(m.cell||'4/3'):'1/1';
+function layout(m){
+  const rows=layoutRaw(m);if(mkind(m)==='photo'){const a=PAR(m);rows.forEach(r=>r.forEach(c=>{if(c.a==='1/1')c.a=a}))}return rows;
+}
+function layoutRaw(m){
+  const ft=freeT(m);if(ft)return [ft.frames.map(f=>({l:'',a:(f.w*ft.W).toFixed(3)+'/'+(f.h*ft.H).toFixed(3),free:f}))];
+  switch(m.tpl){
+    case 'phstd':return [mk(['Extraoral frontal','Extraoral smile','Extraoral profile'],'1/1'),mk(['Right buccal','Frontal','Left buccal'],'1/1'),mk(['Upper occlusal','Overjet','Lower occlusal'],'1/1')];
+    case 'phintra':return [mk(['Right buccal','Frontal','Left buccal'],'1/1'),mk(['Upper occlusal','Lower occlusal'],'1/1')];
+    case 'phextra':return [mk(['Frontal','Smile','Profile'],'1/1')];
+    case 'fmx18':return [mk(UPAL,PA),mk(BW4,BW),mk(LPAL,PA)];
+    case 'fmx20':return [mk(UPA8,PA),mk(BW4,BW),mk(LPA8,PA)];
+    case 'bw4':return [mk(BW4,BW)];
+    case 'bw2':return [mk(['R BW','L BW'],BW)];
+    case 'pano':return [mk(['Panoramic'],'2/1')];
+    default:{const r=[];let n=1;for(let y=0;y<m.rows;y++){const row=[];for(let x=0;x<m.cols;x++)row.push({l:'',a:'1/1'});r.push(row)}return r}
+  }
+}
+const cropRect=s=>s&&s.crop&&s.crop.w>0&&s.crop.h>0?s.crop:null;
+const rotOf=s=>((s.rot||0)%360+360)%360;
+/* crop is stored on the picture itself (fractions of the original); these convert to/from the orientation the user sees (rotated / flipped) */
+function cropOri(s){const c=cropRect(s);if(!c)return null;const r=rotOf(s);let o;
+  if(r===90)o=[1-c.y-c.h,c.x,c.h,c.w];else if(r===180)o=[1-c.x-c.w,1-c.y-c.h,c.w,c.h];else if(r===270)o=[c.y,1-c.x-c.w,c.h,c.w];else o=[c.x,c.y,c.w,c.h];
+  if(s.flip)o[0]=1-o[0]-o[2];if(s.flipv)o[1]=1-o[1]-o[3];return o}
+function cropFromOri(s,o){let[x,y,w,h]=o;if(s.flip)x=1-x-w;if(s.flipv)y=1-y-h;const r=rotOf(s);
+  const n=r===90?[y,1-x-w,h,w]:r===180?[1-x-w,1-y-h,w,h]:r===270?[1-y-h,x,h,w]:[x,y,w,h];
+  return{x:+n[0].toFixed(5),y:+n[1].toFixed(5),w:+n[2].toFixed(5),h:+n[3].toFixed(5)}}
+const imgStyle=(s,k)=>{const r=rotOf(s),sw=r%180!==0,fw=k?k[0]*100:100,fh=k?k[1]*100:100,o=cropOri(s);let W=fw,H=fh,pos='';
+  if(o){W=fw/o[2];H=fh/o[3];pos=`left:calc(50% + ${((.5-(o[0]+o[2]/2))*W).toFixed(4)}cqw);top:calc(50% + ${((.5-(o[1]+o[3]/2))*H).toFixed(4)}cqh);`}
+  const dw=W+'cqw',dh=H+'cqh';return `width:${sw?dh:dw};height:${sw?dw:dh};${pos}transform:translate(-50%,-50%) scale(${s.flip?-1:1},${s.flipv?-1:1}) rotate(${r}deg);filter:brightness(${s.br||100}%) contrast(${s.ct||100}%) invert(${s.inv?1:0})`};
+function fsName(m){return `<b>${esc(m.name||TPL[m.tpl])}</b><span>${esc(m.date)}</span>`}
+function xrayTab(p){
+  const m=curMount(p);
+  return `<input type="file" id="fup" accept="image/*" multiple hidden>
+  ${m?`<div id="mwrap"><button class="barbtn" data-act="bar" title="Show/hide menu"><svg viewBox="0 0 12 12" width="12" height="12"><path d="M2 8l4-4 4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="fsname" id="fsname">${fsName(m)}</div><div class="card" id="xbar" style="margin-bottom:6px">${xbarHtml(p,m)}</div><div class="card" id="adj" style="margin-bottom:6px">${adjHtml(p,m)}</div><div class="mount${m.stitch?' stitch':''}${m.hideBlank?' hideblank':''}" id="mount">${mountHtml(p,m)}</div></div>`:`<div class="card empty">No ${curKind()==='photo'?'photograph ':''}mounts yet.<br><button class="btn pri" data-act="new-mount">Create a mount</button></div>`}`;
+}
+function pruneImages(p){const used=new Set();p.mounts.forEach(m=>Object.values(m.slots).forEach(s=>used.add(s.img)));p.images=p.images.filter(im=>{if(used.has(im.id))return true;return false})}
+/* change layout without ever deleting films: films that no longer fit are re-arranged into free slots, and if there are simply too many films a better-suited layout is suggested */
+function applyLayoutNow(p,m,patch){
+  const total=layout(Object.assign({},m,patch)).flat().length,ids=Object.keys(m.slots).map(Number).sort((a,b)=>a-b);
+  const over=ids.filter(i=>i>=total),free=[];for(let i=0;i<total;i++)if(!m.slots[i])free.push(i);
+  over.forEach((i,k)=>{m.slots[free[k]]=m.slots[i];delete m.slots[i]});
+  Object.assign(m,patch);save();rerender();
+  if(over.length)toast('Re-arranged '+over.length+' '+FW()+(over.length>1?'s':'')+' to fit the new layout');
+}
+function suggestLayout(p,m,patch,n){
+  const cur=Object.assign({},m,patch),opts=[];
+  tplKeys().filter(k=>k!=='custom'&&k!==cur.tpl).map(k=>({tpl:k,cap:layout({tpl:k,cols:cur.cols,rows:cur.rows}).flat().length})).filter(c=>c.cap>=n).sort((a,b)=>a.cap-b.cap).slice(0,2).forEach(c=>opts.push({patch:{tpl:c.tpl},label:TPL[c.tpl],cap:c.cap}));
+  const cols=Math.min(10,Math.max(1,Math.ceil(Math.sqrt(n*4/3)))),rows=Math.ceil(n/cols);
+  if(rows<=8)opts.push({patch:{tpl:'custom',cols,rows},label:'Custom grid '+cols+' × '+rows,cap:cols*rows});
+  const d=modal(`<h2>This layout is too small</h2><p style="margin-top:0">This mount has <b>${n}</b> ${FW()}${n>1?'s':''}, but the layout you chose holds only <b>${layout(cur).flat().length}</b>. Nothing will be deleted. ${opts.length?'Pick a layout that fits:':'Remove some '+FW()+'s first or choose a larger grid.'}</p><div class="col" style="gap:8px">${opts.map((o,i)=>`<button class="btn ${i===0?'pri':''}" data-x="${i}" style="text-align:left">${esc(o.label)} <span class="muted" style="font-size:12px;${i===0?'color:#d6efee':''}">· holds ${o.cap}</span></button>`).join('')}</div><div class="btns"><button class="btn" data-x="c">Keep current layout</button></div>`);
+  d.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b)return;closeModal();const o=opts[+b.dataset.x];if(o)applyLayoutNow(p,m,o.patch);else rerender()});
+}
+function applyLayout(p,m,patch){
+  const total=layout(Object.assign({},m,patch)).flat().length,n=Object.keys(m.slots).length;
+  if(n>total){suggestLayout(p,m,patch,n);return}
+  applyLayoutNow(p,m,patch);
+}
+function rerender(){if(ui.full){ui.stale=true;refreshMount();fitMount()}else renderTab()}
+function changeGrid(p,k,v){const m=curMount(p);if(!m)return;v=Math.max(1,Math.min(k==='cols'?10:8,Math.round(v)||1));if(m[k]===v){rerender();return}return applyLayout(p,m,{[k]:v})}
+function changeTemplate(p,tpl){const m=curMount(p);if(!m||m.tpl===tpl||!TPL[tpl])return;return applyLayout(p,m,{tpl})}
+function slotLabelOf(m,i){return (m.slots[i]&&m.slots[i].label)||(m.labels&&m.labels[i])||'';if(m.labels&&m.labels[i]!=null)return m.labels[i];const d=layout(m).flat()[i];return d?d.l:''}
+const SEL=()=>ui.sel||(ui.sel=[]);
+function selFilms(m){return SEL().filter(i=>m.slots[i])}
+function tplIcon(k,m){
+  const ut=utpl(k);if(ut){const W=34,H=22,sc=Math.min(W/ut.W,H/ut.H),cw=ut.W*sc,ch=ut.H*sc,ox=(W-cw)/2,oy=(H-ch)/2;return `<svg viewBox="0 0 ${W} ${H}" width="34" height="22"><rect x="${ox.toFixed(1)}" y="${oy.toFixed(1)}" width="${cw.toFixed(1)}" height="${ch.toFixed(1)}" rx="1" fill="none" stroke="currentColor" stroke-width=".6" opacity=".5"/>${ut.frames.map(f=>`<rect x="${(ox+f.x/100*cw+.3).toFixed(1)}" y="${(oy+f.y/100*ch+.3).toFixed(1)}" width="${Math.max(1,f.w/100*cw-.6).toFixed(1)}" height="${Math.max(1,f.h/100*ch-.6).toFixed(1)}" rx=".8" fill="currentColor"/>`).join('')}</svg>`}
+  const rows=layout({tpl:k,cols:m.cols,rows:m.rows}),W=34,H=22,g=1.5,rh=(H-g*(rows.length-1))/rows.length;let s='';
+  rows.forEach((r,y)=>{const cw=(W-g*(r.length-1))/r.length;r.forEach((c,x)=>{s+=`<rect x="${(x*(cw+g)).toFixed(1)}" y="${(y*(rh+g)).toFixed(1)}" width="${cw.toFixed(1)}" height="${rh.toFixed(1)}" rx="1" fill="currentColor"/>`})});
+  return `<svg viewBox="0 0 ${W} ${H}" width="34" height="22">${s}</svg>`;
+}
+function mountBarHtml(p,m){
+  return `<select data-act="pick-mount" title="Jump to mount" style="max-width:104px">${mountsSorted(p).map(x=>`<option value="${x.id}" ${m&&x.id===m.id?'selected':''}>${esc(x.date)} – ${esc(x.name||TPL[x.tpl])}</option>`).join('')}</select>${tplBtns(m)}<label class="inv" title="Show dates on ${FW()}s"><input type="checkbox" data-mshow="dates" ${m.showDates!==false?'checked':''}> Dates</label><label class="inv" title="Show the empty frames"><input type="checkbox" data-mshow="blank" ${m.hideBlank?'':'checked'}> Blanks</label><label class="inv" title="Stitch the frames together: remove the gaps to maximise the picture area"><input type="checkbox" data-mshow="stitch" ${m.stitch?'checked':''}> Stitch</label><label class="inv" title="Show labels on ${FW()}s"><input type="checkbox" data-mshow="labels" ${m.showLabels!==false?'checked':''}> Labels</label>${mkind(m)==='photo'&&!freeT(m)?`<select data-cell title="Frame shape" style="max-width:64px"><option value="4/3" ${PAR(m)==='4/3'?'selected':''}>4 : 3</option><option value="1/1" ${PAR(m)==='1/1'?'selected':''}>1 : 1</option></select>`:''}<span class="sp"></span><button class="btn" data-act="undo" title="Undo (Ctrl+Z)" ${hist.u.length?'':'disabled'}>↶</button><button class="btn" data-act="redo" title="Redo (Ctrl+Shift+Z)" ${hist.r.length?'':'disabled'}>↷</button><button class="btn pri" data-act="new-mount" title="Create a new mount">+ New</button><button class="btn" data-act="upload" title="Add images">＋ Add</button><button class="btn" data-act="paste-btn" title="Paste an image from the clipboard (Ctrl+V)">Paste</button><button class="btn" data-act="gphotos" title="How to add pictures from Google Photos">Google Photos</button><button class="btn" data-act="pdf" title="Export PDF">PDF</button><button class="btn" data-act="img" title="Export image (PNG/JPEG)">Image</button><button class="btn danger" data-act="del-mount" title="Delete this mount">Delete</button>`;
+}
+function tplBtns(m){
+  return `<span class="tpls">${tplKeys().map(k=>[k,TPL[k]]).map(([k,nm])=>`<button class="tb ${m.tpl===k?'on':''}" data-act="tpl" data-v="${k}" title="${esc(nm)}">${tplIcon(k,m)}</button>`).join('')}<button class="tb" data-act="tpl-design" title="Design your own layout…" style="font-size:15px;line-height:1;padding:3px 7px">✎</button></span>${m.tpl==='custom'?`<span class="row" style="gap:4px;flex-wrap:nowrap"><input type="number" class="mini" min="1" max="10" data-mgrid="cols" value="${m.cols}" title="Columns"><span class="muted">×</span><input type="number" class="mini" min="1" max="8" data-mgrid="rows" value="${m.rows}" title="Rows"></span>`:''}`;
+}
+function adjHtml(p,m){
+  const ids=m?selFilms(m):[],n=ids.length,s=n?m.slots[ids[n-1]]:null,d=n?'':'disabled';
+  const title=n===0?'No '+FW()+' selected':n===1?esc(slotLabelOf(m,ids[0])||((FW()==='photo'?'Photo ':'Film ')+(ids[0]+1))):n+' '+FW()+'s selected';
+  const W=FW();
+  return `<div class="erow"><b class="et" title="Click a ${W} to select it. Ctrl-click (⌘ on Mac) adds to the selection, Shift-click selects a range. Drag a selected ${W} to move or swap it.">${title}</b>
+  <button class="btn ib" data-act="a-rot" title="Rotate 90°" ${d}>↻</button><button class="btn ib" data-act="a-flip" title="Flip horizontally (mirror left–right)" ${d}>⇋</button><button class="btn ib" data-act="a-flipv" title="Flip vertically (mirror top–bottom)" ${d}>⇅</button>
+  <label class="sl" title="Brightness">☀<input type="range" min="30" max="250" data-adj="br" value="${s?(s.br||100):100}" ${d}></label>
+  <label class="sl" title="Contrast"><i class="cti"></i><input type="range" min="30" max="300" data-adj="ct" value="${s?(s.ct||100):100}" ${d}></label>
+  <label class="inv" title="Invert"><input type="checkbox" data-adj="inv" ${s&&s.inv?'checked':''} ${d}> Invert</label>
+  <button class="btn ib" data-act="a-reset" title="Reset adjustments" ${d}>Reset</button>${FW()==='photo'?`<button class="btn ib" data-act="a-crop" title="Crop / zoom this photo" ${n===1?'':'disabled'}>✂</button>`:''}<button class="btn ib" data-act="a-copy" title="Copy image (Ctrl+C)" ${d}>⧉</button><button class="btn ib" data-act="a-view" title="Enlarge ${W}" ${n===1?'':'disabled'}>⤢</button><button class="btn ib danger" data-act="a-clear" title="Remove ${W} from mount" ${d}>✕</button><span class="sp"></span><button class="btn ib" data-act="fs" title="${ui.full?'Exit full screen':'Full screen'}">${ui.full?'✕ Exit':'⛶'}</button></div>`;
+}
+function xbarHtml(p,m){return `<div class="erow xr">${mountNav(p,m)}${mountBarHtml(p,m)}</div>`}
+function setSel(arr){ui.sel=arr;$$('.slot').forEach(x=>x.classList.toggle('sel',arr.includes(+x.dataset.slot)));const a=$('#adj'),p=P();if(a&&p)a.innerHTML=adjHtml(p,curMount(p))}
+function adjInput(el){
+  const p=P(),m=p&&curMount(p);if(!m)return;const ids=selFilms(m);if(!ids.length)return;const k=el.dataset.adj;
+  ids.forEach(i=>{const s=m.slots[i];if(k==='inv')s.inv=el.checked?1:0;else s[k]=+el.value;const im=$('.slot[data-slot="'+i+'"] img');if(im)im.style.cssText=imgStyle(s,im.dataset.fk?im.dataset.fk.split(',').map(Number):null)});save();
+}
+/* move the dragged film (and every other selected film, keeping their relative positions) so the dragged one lands on slot `to`; films that were in the way swap into the vacated slots */
+function moveFilms(m,from,to){
+  if(!m.slots[from]||from===to)return;
+  const sel=selFilms(m).includes(from)?selFilms(m).slice().sort((x,y)=>x-y):[from],delta=to-from,total=layout(m).flat().length,targets=sel.map(i=>i+delta);
+  if(targets.some(t=>t<0||t>=total))return;
+  const moved=sel.map(i=>m.slots[i]),selSet=new Set(sel),tSet=new Set(targets);
+  const displaced=targets.filter(t=>!selSet.has(t)&&m.slots[t]).map(t=>m.slots[t]),freed=sel.filter(i=>!tSet.has(i));
+  sel.forEach(i=>delete m.slots[i]);targets.forEach(t=>{if(!selSet.has(t))delete m.slots[t]});
+  targets.forEach((t,k)=>{m.slots[t]=moved[k]});displaced.forEach((s,k)=>{m.slots[freed[k]]=s});
+  ui.sel=targets;save();refreshMount();
+}
+const mountsSorted=p=>p.mounts.filter(m=>mkind(m)===curKind()).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:p.mounts.indexOf(a)-p.mounts.indexOf(b));
+function mountNav(p,m){
+  const l=mountsSorted(p),i=l.indexOf(m);
+  return `<button class="btn sm" data-act="m-prev" title="Previous (older) mount" ${i>0?'':'disabled'}>‹</button><span class="mname"><b data-edit="name" title="Double-click to rename">${esc(m.name||TPL[m.tpl])}</b><span class="muted" style="font-size:12px;white-space:nowrap"><span data-edit="date" title="Double-click to change the date">${esc(m.date)}</span>${l.length>1?' · '+(i+1)+'/'+l.length:''}</span></span><button class="btn sm" data-act="m-next" title="Next (newer) mount" ${i<l.length-1?'':'disabled'}>›</button>`;
+}
+function stepMount(dir){
+  const p=P(),m=p&&curMount(p);if(!m)return;const l=mountsSorted(p),t=l[l.indexOf(m)+dir];if(!t)return;
+  ui.mountId=t.id;
+  if(ui.full){ui.stale=true;ui.sel=[];refreshMount();fitMount()}else renderTab();
+}
+function host(){return document.fullscreenElement||document.body}
+function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;host().appendChild(d);setTimeout(()=>d.remove(),2800)}
+/* put copies of the chosen films (with their rotation/brightness settings) into the first empty slots of another mount; moves them unless copy is set */
+function sendFilms(src,ids,dest,copy){
+  const total=layout(dest).flat().length,free=[];for(let i=0;i<total;i++)if(!dest.slots[i])free.push(i);
+  if(free.length<ids.length)return false;
+  ids.forEach((i,k)=>{dest.slots[free[k]]=Object.assign({},src.slots[i])});
+  if(!copy)ids.forEach(i=>{delete src.slots[i]});
+  return true;
+}
+function closeCtx(){$$('.ctx').forEach(x=>x.remove())}
+function labelModal(idx){
+  const p=P(),m=curMount(p),s=m&&m.slots[idx];if(!s)return;
+  const d=modal(`<h2>Label for this ${curKind()==='photo'?'photo':'film'}</h2><label class="f">Label<input type="text" id="lb-t" maxlength="60" value="${esc(s.label||'')}"></label><div class="btns"><button class="btn" data-x="0">Cancel</button><button class="btn" data-x="c">Clear label</button><button class="btn pri" data-x="1">Save</button></div>`);
+  const t=$('#lb-t',d);t.focus();t.select();
+  const done=v=>{if(v==null){closeModal();return}if(v)s.label=v;else delete s.label;save();closeModal();refreshMount()};
+  t.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();done(t.value.trim())}});
+  d.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b)return;done(b.dataset.x==='1'?t.value.trim():b.dataset.x==='c'?'':null)});
+}
+function openCtx(x,y,idx){
+  const p=P(),m=curMount(p),ids=m?selFilms(m).slice().sort((a,b)=>a-b):[],n=ids.length;if(!n)return;
+  const others=mountsSorted(p).filter(o=>o!==m),d=document.createElement('div');d.className='ctx';
+  const grp=(k,t)=>`<div class="ch">${t} ${n} ${FW()}${n>1?'s':''} to…</div><button data-c="${k}:new">＋ New mount…</button>${others.map(o=>`<button data-c="${k}:${o.id}">${esc(o.date)} – ${esc(o.name||TPL[o.tpl])}</button>`).join('')}`;
+  d.innerHTML=`<button data-c="copyimg:">⧉ Copy image</button>${mkind(m)==='photo'&&n===1?'<button data-c="crop:">✂ Crop / zoom…</button>':''}<button data-c="label:">✎ ${(m.slots[idx]&&m.slots[idx].label)?'Edit label…':'Add label…'}</button><div class="sep"></div>`+grp('cp','Copy')+'<div class="sep"></div>'+grp('mv','Move');
+  host().appendChild(d);const r=d.getBoundingClientRect();
+  d.style.left=Math.max(4,Math.min(x,window.innerWidth-r.width-4))+'px';d.style.top=Math.max(4,Math.min(y,window.innerHeight-r.height-4))+'px';
+  d.addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;const [k,id]=b.dataset.c.split(':'),copy=k==='cp';closeCtx();
+    if(k==='copyimg'){copyFilms();return}
+    if(k==='crop'){openCrop(idx);return}
+    if(k==='label'){labelModal(idx);return}
+    if(id==='new'){newMountModal({src:m,ids,copy});return}
+    const dest=p.mounts.find(o=>o.id===id);if(!dest)return;
+    if(!sendFilms(m,ids,dest,copy)){toast('Not enough empty slots in that mount');return}
+    pruneImages(p);ui.sel=[];save();refreshMount();toast((copy?'Copied ':'Moved ')+n+' '+FW()+(n>1?'s':'')+' to '+dest.date+' – '+(dest.name||TPL[dest.tpl]));
+  });
+}
+function placeCtx(d,x,y){host().appendChild(d);const r=d.getBoundingClientRect();d.style.left=Math.max(4,Math.min(x,window.innerWidth-r.width-4))+'px';d.style.top=Math.max(4,Math.min(y,window.innerHeight-r.height-4))+'px'}
+function openEmptyCtx(x,y,idx){
+  const d=document.createElement('div');d.className='ctx';
+  d.innerHTML=`<button data-c="paste">⎘ Paste image</button><button data-c="add">＋ Add image from file…</button><button data-c="gp">ⓘ From Google Photos…</button>`;
+  placeCtx(d,x,y);
+  d.addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;closeCtx();
+    if(b.dataset.c==='paste'){setSel([idx]);pasteBtn()}
+    else if(b.dataset.c==='gp')googlePhotosHelp()
+    else{ui.pickIdx=idx;const f=$('#fup');if(f)f.click()}});
+}
+/* right-click (mouse) or press-and-hold (touch, e.g. iPad) on a frame */
+function slotMenu(sl,x,y){
+  const mt=$('#mount');if(!sl||!mt||!mt.contains(sl))return false;
+  closeCtx();const i=+sl.dataset.slot;
+  if(sl.querySelector('img')){if(!SEL().includes(i))setSel([i]);openCtx(x,y,i)}else openEmptyCtx(x,y,i);
+  return true;
+}
+document.addEventListener('contextmenu',e=>{
+  const sl=e.target.closest&&e.target.closest('.slot');
+  if(sl&&slotMenu(sl,e.clientX,e.clientY))e.preventDefault();
+});
+const lp={t:null,x:0,y:0,block:false};
+document.addEventListener('pointerdown',e=>{
+  lp.block=false;clearTimeout(lp.t);
+  if(e.pointerType==='mouse'||!e.target.closest)return;
+  const sl=e.target.closest('.slot');if(!sl||!$('#mount')||!$('#mount').contains(sl))return;
+  lp.x=e.clientX;lp.y=e.clientY;
+  lp.t=setTimeout(()=>{if(slotMenu(sl,lp.x,lp.y)){lp.block=true;try{navigator.vibrate&&navigator.vibrate(15)}catch(_){}}},520);
+},true);
+document.addEventListener('pointermove',e=>{if(lp.t&&Math.hypot(e.clientX-lp.x,e.clientY-lp.y)>12){clearTimeout(lp.t);lp.t=null}},true);
+['pointerup','pointercancel'].forEach(n=>document.addEventListener(n,()=>{clearTimeout(lp.t);lp.t=null},true));
+document.addEventListener('click',e=>{if(lp.block){lp.block=false;e.stopPropagation();e.preventDefault()}},true);
+function fitMount(){
+  const m=curMount(P()),e=$('#mount');if(!e||!m)return;if(!ui.full){e.style.width='';return}
+  const ft=freeT(m);
+  const rows=rowsFor(P(),m),max=Math.max(...rows.map(r=>r.length)),sum=ft?1:rows.reduce((a,r)=>{const q=r[0].a.split('/').map(Number);return a+q[1]/q[0]},0);
+  const ad=$('#adj'),xb=$('#xbar'),availH=window.innerHeight-(ad?ad.offsetHeight:0)-(xb?xb.offsetHeight:0)-12-12-12-4-(m.stitch?0:6*(rows.length-1));
+  e.style.width=Math.max(300,Math.min(ft?availH*ft.W/ft.H+12:availH*max/sum,window.innerWidth-12))+'px';
+}
+
+/* full screen: scroll wheel zooms the mount field around the pointer; drag empty space (or the middle button) to pan; click the badge to fit */
+const zoom={k:1,x:0,y:0};
+function applyZoom(){
+  const e=$('#mount'),w=$('#mwrap');if(!e)return;
+  e.style.transform=zoom.k===1&&!zoom.x&&!zoom.y?'':`translate(${zoom.x}px,${zoom.y}px) scale(${zoom.k})`;
+  if(w)w.classList.toggle('zoomed',zoom.k!==1||!!zoom.x||!!zoom.y);
+  let b=$('#zbadge');const on=ui.full&&(zoom.k!==1||zoom.x||zoom.y);
+  if(on&&!b){b=document.createElement('button');b.id='zbadge';b.className='zbadge';b.title='Scroll to zoom · hold Space and drag (or middle-drag) to pan · click to fit';b.dataset.act='zoom-reset';host().appendChild(b)}
+  if(b){if(on)b.textContent=Math.round(zoom.k*100)+'% · Fit';else b.remove()}
+}
+function zoomReset(){zoom.k=1;zoom.x=0;zoom.y=0;applyZoom()}
+document.addEventListener('wheel',e=>{
+  if(!ui.full)return;const m=e.target.closest&&e.target.closest('#mount');if(!m)return;
+  e.preventDefault();const r=m.getBoundingClientRect(),k=zoom.k,k2=Math.max(.4,Math.min(8,k*Math.exp(-e.deltaY*.0015)));if(k2===k)return;
+  const lx=(e.clientX-r.left)/k,ly=(e.clientY-r.top)/k;
+  zoom.x=e.clientX-(r.left-zoom.x)-lx*k2;zoom.y=e.clientY-(r.top-zoom.y)-ly*k2;zoom.k=k2;
+  if(Math.abs(k2-1)<.03){zoom.k=1;zoom.x=0;zoom.y=0}
+  applyZoom();
+},{passive:false});
+
+/* touch: pinch to zoom the mount (spreading fingers in the normal view opens full screen), drag with one finger to move around while zoomed */
+const tch=new Map();let pinch=null,tpan=null,tmoved=false;
+const inMount=t=>t&&t.closest&&t.closest('#mount');
+document.addEventListener('pointerdown',e=>{
+  if(e.pointerType==='mouse'||!inMount(e.target))return;
+  tch.set(e.pointerId,{x:e.clientX,y:e.clientY});tmoved=false;
+  const m=$('#mount');
+  if(tch.size===2){
+    const [a,b]=[...tch.values()],r=m.getBoundingClientRect();
+    pinch={d:Math.hypot(a.x-b.x,a.y-b.y)||1,k:zoom.k,cx:(a.x+b.x)/2,cy:(a.y+b.y)/2,L:r.left-zoom.x,T:r.top-zoom.y,done:false};
+    pinch.lx=(pinch.cx-pinch.L-zoom.x)/zoom.k;pinch.ly=(pinch.cy-pinch.T-zoom.y)/zoom.k;
+    tpan=null;clearTimeout(lp.t);lp.t=null;
+  }else if(tch.size===1&&ui.full){tpan={x:e.clientX,y:e.clientY,ox:zoom.x,oy:zoom.y,on:false}}
+},true);
+document.addEventListener('pointermove',e=>{
+  if(!tch.has(e.pointerId))return;tch.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pinch&&tch.size>=2){
+    const [a,b]=[...tch.values()],d=Math.hypot(a.x-b.x,a.y-b.y),cx=(a.x+b.x)/2,cy=(a.y+b.y)/2;tmoved=true;
+    if(!ui.full){if(!pinch.done&&d/pinch.d>1.25){pinch.done=true;setFull(true)}return}
+    const k2=Math.max(.4,Math.min(8,pinch.k*d/pinch.d));
+    zoom.k=k2;zoom.x=cx-pinch.L-pinch.lx*k2;zoom.y=cy-pinch.T-pinch.ly*k2;
+    if(Math.abs(k2-1)<.03&&Math.hypot(zoom.x,zoom.y)<20){zoom.k=1;zoom.x=0;zoom.y=0}
+    applyZoom();e.preventDefault();return;
+  }
+  if(tpan&&ui.full&&tch.size===1){
+    const dx=e.clientX-tpan.x,dy=e.clientY-tpan.y;
+    if(!tpan.on&&Math.hypot(dx,dy)>8&&(zoom.k!==1||zoom.x||zoom.y)){tpan.on=true;tmoved=true;clearTimeout(lp.t);lp.t=null}
+    if(tpan.on){zoom.x=tpan.ox+dx;zoom.y=tpan.oy+dy;applyZoom();e.preventDefault()}
+  }
+},true);
+['pointerup','pointercancel'].forEach(n=>document.addEventListener(n,e=>{
+  if(!tch.has(e.pointerId))return;tch.delete(e.pointerId);
+  if(tch.size<2)pinch=null;
+  if(tch.size===0){if(tpan&&tpan.on||tmoved)lp.block=true;tpan=null;setTimeout(()=>{tmoved=false},0)}
+  else if(tch.size===1&&ui.full){const [r]=[...tch.values()];tpan={x:r.x,y:r.y,ox:zoom.x,oy:zoom.y,on:true}}
+},true));
+let pan=null,spaceDown=false;
+const typing=t=>t.tagName==='TEXTAREA'||t.tagName==='SELECT'||(t.tagName==='INPUT'&&/^(text|number|date|search|email)$/.test(t.type||'text'));
+document.addEventListener('keydown',e=>{if(e.code==='Space'&&ui.full&&!typing(e.target)&&!$('.ov')){spaceDown=true;document.body.classList.add('panning');e.preventDefault()}},true);
+document.addEventListener('keyup',e=>{if(e.code==='Space'){if(spaceDown&&ui.full)e.preventDefault();spaceDown=false;document.body.classList.remove('panning')}},true);
+window.addEventListener('blur',()=>{spaceDown=false;document.body.classList.remove('panning')});
+document.addEventListener('mousedown',e=>{
+  if(!ui.full||!e.target.closest||!e.target.closest(spaceDown?'#mwrap':'#mount'))return;
+  if(!(e.button===1||(e.button===0&&(spaceDown||(!e.target.closest('.slot')&&(zoom.k!==1||zoom.x||zoom.y))))))return;
+  pan={x:e.clientX,y:e.clientY,ox:zoom.x,oy:zoom.y};document.body.classList.add('grabbing');e.preventDefault();
+});
+window.addEventListener('mousemove',e=>{if(!pan)return;zoom.x=pan.ox+e.clientX-pan.x;zoom.y=pan.oy+e.clientY-pan.y;applyZoom()});
+window.addEventListener('mouseup',()=>{pan=null;document.body.classList.remove('grabbing')});
+/* full screen: the mount (with its toolbar) covers the whole window; also asks the browser for real full screen when it allows it */
+async function setFull(on){
+  ui.full=on;zoomReset();const w=$('#mwrap');if(!w)return;w.classList.toggle('full',on);document.body.style.overflow=on?'hidden':'';
+  const a=$('#adj'),p=P();if(a&&p)a.innerHTML=adjHtml(p,curMount(p));
+  try{if(on&&w.requestFullscreen)await w.requestFullscreen();else if(!on&&document.fullscreenElement)await document.exitFullscreen()}catch(e){}
+  fitMount();
+  if(!on&&ui.stale){ui.stale=false;renderTab()}
+}
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&ui.full)setFull(false)});
+window.addEventListener('resize',()=>{if(ui.full)fitMount()});
+/* 4:3 photo mounts: a row that contains a vertical photo gets square cells, so the vertical photo is the horizontal one turned 90° (same dimensions); rows of horizontal photos stay compact */
+function rowsFor(p,m){
+  const rows=layout(m);if(mkind(m)!=='photo'||PAR(m)==='1/1'||freeT(m))return rows;let i=0;
+  return rows.map(r=>{const tall=r.some((d,k)=>m.slots[i+k]&&slotAr(p,m,i+k,d)<.999),out=tall?r.map(d=>d.a===PAR(m)?{...d,a:'1/1'}:d):r;i+=r.length;return out});
+}
+function mountHtml(p,m){
+  const rows=rowsFor(p,m),max=Math.max(...rows.map(r=>r.length));let idx=0;
+  const ft=freeT(m);if(ft)return `<div class="mfree" style="aspect-ratio:${ft.W}/${ft.H};${ui.full?'':`max-width:calc(80vh*${ft.W}/${ft.H})`}">${rows[0].map(def=>slotHtml(p,m,idx++,def)).join('')}</div>`;
+  return rows.map(r=>`<div class="mrow" style="grid-template-columns:repeat(${r.length},1fr);width:${(r.length/max*100).toFixed(2)}%">${r.map(def=>slotHtml(p,m,idx++,def)).join('')}</div>`).join('');
+}
+/* box shape follows the film placed in it (swapped when rotated 90°); empty slots stay square */
+function slotAr(p,m,idx,def){
+  const s=m.slots[idx];
+  if(s){const im=p.images.find(i=>i.id===s.img);if(im&&im.w&&im.h){const sw=(((s.rot||0)%180)+180)%180!==0,c=cropRect(s),iw=im.w*(c?c.w:1),ih=im.h*(c?c.h:1);return sw?ih/iw:iw/ih}}
+  const a=def.a.split('/').map(Number);return a[0]/a[1];
+}
+const slotLab=(m,s,idx,def)=>s&&s.label?s.label:(m.labels&&m.labels[idx]!=null)?m.labels[idx]:'';
+function slotHtml(p,m,idx,def){
+  const s=m.slots[idx],lab=slotLab(m,s,idx,def);
+  const meta=s&&p.images.find(i=>i.id===s.img);
+  /* every slot is the same-size cell; the film's box inside it keeps the film's proportions and its LONG side always equals the cell side, so vertical and horizontal films are shown at the same scale */
+  const q=def.a.split('/').map(Number),cellAr=q[0]/q[1],ar0=slotAr(p,m,idx,def),photo=mkind(m)==='photo';
+  /* the frame is fitted to the picture; vertical and horizontal pictures get the same dimensions (one is the other turned 90°) because the cell is square */
+  const ar=ar0,fbw=Math.min(100,ar>=cellAr?100:ar/cellAr*100).toFixed(2),fk=null;
+  return `<div class="slot${s?' has':''}${SEL().includes(idx)?' sel':''}" data-slot="${idx}" title="${esc(lab)}" style="${def.free?`left:${def.free.x}%;top:${def.free.y}%;width:${def.free.w}%;height:${def.free.h}%`:`aspect-ratio:${cellAr.toFixed(4)}`}"><div class="fb" style="width:${fbw}%;aspect-ratio:${ar.toFixed(4)}">${s?`<img data-img="${s.img}"${fk?` data-fk="${fk[0].toFixed(4)},${fk[1].toFixed(4)}"`:''} style="${imgStyle(s,fk)}" draggable="true" data-dragslot="${idx}" alt="">${m.showDates!==false?`<span class="sdate">${esc(meta?meta.date:'')}</span>`:''}${s.label&&m.showLabels!==false?`<span class="slabel">${esc(s.label)}</span>`:''}`:`<span class="ph">${lab?esc(lab)+'<br>':''}<small>drop image or click to choose</small></span>`}</div></div>`;
+}
+function refreshMount(){const p=P(),m=curMount(p),e=$('#mount');if(m)ui.sel=SEL().filter(i=>m.slots[i]);if(e&&m){e.classList.toggle('stitch',!!m.stitch);e.classList.toggle('hideblank',!!m.hideBlank);e.innerHTML=mountHtml(p,m);hydrate(e)}const ad=$('#adj');if(ad&&m)ad.innerHTML=adjHtml(p,m);const xb=$('#xbar');if(xb&&m)xb.innerHTML=xbarHtml(p,m);const fn=$('#fsname');if(fn&&m)fn.innerHTML=fsName(m)}
+function shrink(f){return new Promise((res,rej)=>{const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{const M=2400;let w=im.naturalWidth,h=im.naturalHeight;const k=Math.min(1,M/Math.max(w,h));w=Math.round(w*k);h=Math.round(h*k);const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(im,0,0,w,h);URL.revokeObjectURL(u);res({url:c.toDataURL('image/jpeg',.92),w,h})};im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('bad image'))};im.src=u})}
+const guessType=n=>{n=n.toLowerCase();return /bw|bite/.test(n)?'Bitewing':/pano|opg/.test(n)?'Panoramic':/ceph/.test(n)?'Cephalometric':/cbct/.test(n)?'CBCT slice':'Periapical'};
+async function importFiles(files){
+  const p=P();let n=0,bad=0;const ids=[];
+  for(const f of files){if(!f.type.startsWith('image/')){bad++;continue}
+    try{const r=await shrink(f);const id=uid();imgMem[id]=r.url;await DB.set('img',id,r.url);p.images.push({id,name:f.name,date:f.lastModified?isoDate(new Date(f.lastModified)):today(),type:guessType(f.name),note:'',w:r.w,h:r.h});ids.push(id);n++}catch(e){bad++}}
+  save();if(isMountTab())refreshMount();
+  if(bad)modal(`<p style="margin-top:0">${n} image(s) added. ${bad} file(s) could not be read (only common image formats like JPG/PNG are supported; DICOM isn't).</p><div class="btns"><button class="btn pri" onclick="closeModal()">OK</button></div>`);
+  return ids;
+}
+/* image files dropped straight onto the mount: import them and place them (first into the slot they landed on, the rest into the next empty slots) */
+async function dropFiles(files,idx){
+  const p=P(),m=curMount(p);if(!m)return;
+  const ids=await importFiles(files);if(!ids.length)return;
+  const total=layout(m).reduce((a,r)=>a+r.length,0);
+  const scan=from=>{for(let k=0;k<total;k++){const j=(from+k)%total;if(!m.slots[j])return j}return -1};
+  let start=idx;if(start<0){start=scan(0);if(start<0)return}
+  ids.forEach((id,i)=>{const t=i===0?(idx>=0?start:scan(start)):scan(start+1);if(t>=0)m.slots[t]={img:id,rot:0,flip:0,br:100,ct:100,inv:0}});
+  pruneImages(p);save();refreshMount();
+}
+function assign(idx,imgId){const m=curMount(P());if(!m)return;const old=m.slots[idx];m.slots[idx]={img:imgId,rot:old&&old.img===imgId?old.rot:0,flip:0,br:100,ct:100,inv:0};ui.selImg=null;save();refreshMount()}
+function newMountModal(ctx){
+  const d=modal(`<h2>${ctx?(ctx.copy?'Copy ':'Move ')+ctx.ids.length+' '+FW()+(ctx.ids.length>1?'s':'')+' to a new mount':(curKind()==='photo'?'New photograph mount':'New radiograph mount')}</h2><input type="hidden" id="nm-t" value="${tplKeys()[0]}"><div class="tpls" id="nm-g" style="flex-wrap:wrap;gap:6px">${tplKeys().map((k,i)=>`<button type="button" class="tb ${i===0?'on':''}" data-tpick="${k}" title="${esc(TPL[k])}" style="padding:5px 7px">${tplIcon(k,{cols:4,rows:2})}</button>`).join('')}<button type="button" class="tb" data-act="tpl-design" data-nm="1" title="Design your own layout…" style="font-size:15px;line-height:1;padding:5px 9px">✎</button></div><div class="muted" id="nm-l" style="font-size:12.5px;margin:4px 0 0">${esc(TPL[tplKeys()[0]])}</div><div class="row" id="nm-c" hidden style="margin-top:8px;gap:6px;flex-wrap:nowrap"><input type="number" id="nm-cols" min="1" max="8" value="4" title="Columns" style="width:64px"><span class="muted">columns ×</span><input type="number" id="nm-rows" min="1" max="6" value="2" title="Rows" style="width:64px"><span class="muted">rows</span></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px"><label class="f">Date<input type="date" id="nm-d" value="${today()}"></label><label class="f">Name<input type="text" id="nm-n" placeholder="optional"></label></div><div class="btns"><button class="btn" data-x="0">Cancel</button><button class="btn pri" data-x="1">Create</button></div>`);
+  d.addEventListener('click',e=>{const t=e.target.closest('[data-tpick]');if(!t)return;$('#nm-t').value=t.dataset.tpick;$$('#nm-g .tb').forEach(x=>x.classList.toggle('on',x===t));$('#nm-l').textContent=TPL[t.dataset.tpick];$('#nm-c').hidden=t.dataset.tpick!=='custom'});
+  d.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b)return;if(b.dataset.x==='1'){const p=P();const m={id:uid(),tpl:$('#nm-t').value,date:$('#nm-d').value||today(),name:$('#nm-n').value.trim(),kind:curKind(),cols:Math.max(1,Math.min(8,+$('#nm-cols').value||4)),rows:Math.max(1,Math.min(6,+$('#nm-rows').value||2)),slots:{},labels:{}};p.mounts.push(m);if(ctx){const need=ctx.ids.length;if(layout(m).flat().length<need){m.tpl='custom';m.cols=Math.min(need,5);m.rows=Math.ceil(need/m.cols)}sendFilms(ctx.src,ctx.ids,m,ctx.copy);pruneImages(p);toast((ctx.copy?'Copied ':'Moved ')+need+' '+FW()+(need>1?'s':'')+' to the new mount')}else ui.mountId=m.id;save();rerender()}closeModal()});
+}
+
+/* ============ layout designer: drag & arrange frames freely, save as a reusable template ============ */
+const TD_RATIOS=[['16/9','16 : 9'],['3/2','3 : 2'],['4/3','4 : 3'],['1/1','1 : 1'],['3/4','3 : 4 (portrait)'],['2/3','2 : 3 (portrait)']];
+function framesFromMount(m){
+  const rows=layout(m);if(rows[0]&&rows[0][0]&&rows[0][0].free){const t=freeT(m);return{W:t.W,H:t.H,frames:t.frames.map(f=>({...f}))}}
+  const max=Math.max(...rows.map(r=>r.length)),g=.06,TW=max+(max-1)*g;let y=0;const out=[];
+  rows.forEach(r=>{const rw=r.length+(r.length-1)*g,x0=(TW-rw)/2,hs=r.map(d=>{const q=d.a.split('/').map(Number);return q[1]/q[0]});
+    r.forEach((d,i)=>out.push({x:x0+i*(1+g),y,w:1,h:hs[i]}));y+=Math.max(...hs)+g});
+  const TH=y-g;
+  return{W:Math.round(TW*100),H:Math.round(TH*100),frames:out.map(f=>({x:+(f.x/TW*100).toFixed(2),y:+(f.y/TH*100).toFixed(2),w:+(f.w/TW*100).toFixed(2),h:+(f.h/TH*100).toFixed(2)}))}
+}
+const tdOrder=fr=>fr.map((f,i)=>i).sort((a,b)=>{const A=fr[a],B=fr[b];return Math.abs(A.y-B.y)<Math.min(A.h,B.h)/2?A.x-B.x:A.y-B.y});
+function openDesigner(fromNew){
+  const p=P(),cm=p&&!fromNew?curMount(p):null,kind=curKind();
+  let st,editId=null;
+  const cur=cm&&utpl(cm.tpl);
+  if(cur&&cur.kind===kind){editId=cur.id;st={name:cur.name,W:cur.W,H:cur.H,frames:cur.frames.map(f=>({...f}))}}
+  else if(cm){const b=framesFromMount(cm);st={name:'',W:b.W,H:b.H,frames:b.frames}}
+  else st={name:'',W:4,H:3,frames:[]};
+  let sel=-1;const saved=()=>tpls().filter(t=>t.kind===kind);
+  const ratioKey=()=>{const r=st.W/st.H,h=TD_RATIOS.find(([k])=>{const q=k.split('/').map(Number);return Math.abs(q[0]/q[1]-r)<.005});return h?h[0]:'cur'};
+  const d=modal(`<h2>Design a ${kind==='photo'?'photograph':'radiograph'} layout</h2>
+  <div class="td-top"><select id="td-sel" title="Edit a saved layout" style="width:auto;max-width:200px"></select><input type="text" id="td-name" placeholder="Layout name" style="flex:1;min-width:120px;width:auto"><select id="td-ratio" title="Canvas shape" style="width:auto"></select></div>
+  <div class="td-tools"><button class="btn sm" data-td="add">＋ Frame</button><button class="btn sm" data-td="dup">Duplicate</button><button class="btn sm" data-td="del">Delete frame</button><span class="muted" style="font-size:12px">Shape:</span><button class="btn sm" data-td="ar" data-v="4/3">4:3</button><button class="btn sm" data-td="ar" data-v="3/4">3:4</button><button class="btn sm" data-td="ar" data-v="1/1">1:1</button><button class="btn sm" data-td="ar" data-v="3/2">3:2</button><button class="btn sm" data-td="fit" title="Crop the canvas to the frames so they fill the working space">⤢ Auto-fit</button><label class="inv"><input type="checkbox" id="td-snap" checked> Snap</label><label class="inv" title="Fit the saved layout to the working space"><input type="checkbox" id="td-afit" checked> Fit on save</label><span class="muted" id="td-n" style="font-size:12px;margin-left:auto"></span></div>
+  <div class="td-cv" id="td-cv"></div>
+  <p class="td-hint">Drag on empty space to draw a frame · drag a frame to move it · drag its corner to resize · frames are numbered in reading order.</p>
+  <div class="btns"><button class="btn" data-td="rm" style="margin-right:auto;color:#b91c1c" id="td-rm" hidden>Delete layout</button><button class="btn" data-td="cancel">Cancel</button><button class="btn pri" data-td="save">Save layout</button></div>`,true);
+  d.firstChild.style.width='min(900px,100%)';
+  const cv=$('#td-cv',d),q=s=>$(s,d);
+  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),MIN=4;
+  const snapOn=()=>q('#td-snap').checked,sn=v=>snapOn()?Math.round(v/2.5)*2.5:v;
+  function head(){
+    q('#td-sel').innerHTML=`<option value="">＋ New layout</option>`+saved().map(t=>`<option value="${t.id}" ${t.id===editId?'selected':''}>${esc(t.name)}</option>`).join('');
+    q('#td-name').value=st.name;
+    q('#td-ratio').innerHTML=(ratioKey()==='cur'?`<option value="cur" selected>${(st.W/st.H).toFixed(2)} : 1</option>`:'')+TD_RATIOS.map(([k,l])=>`<option value="${k}" ${k===ratioKey()?'selected':''}>${l}</option>`).join('');
+    q('#td-rm').hidden=!editId;
+  }
+  function draw(){
+    cv.style.aspectRatio=st.W+'/'+st.H;cv.style.width=`min(100%, calc(52vh * ${st.W} / ${st.H}))`;
+    const ord=tdOrder(st.frames),num=[];ord.forEach((fi,n)=>num[fi]=n+1);
+    cv.innerHTML=st.frames.map((f,i)=>`<div class="tdf${i===sel?' sel':''}" data-i="${i}" style="left:${f.x}%;top:${f.y}%;width:${f.w}%;height:${f.h}%">${num[i]}<i class="tdh"></i></div>`).join('');
+    q('#td-n').textContent=st.frames.length+' frame'+(st.frames.length===1?'':'s');
+  }
+  function fit(){
+    const fr=st.frames;if(!fr.length)return;
+    const x0=Math.min(...fr.map(f=>f.x)),y0=Math.min(...fr.map(f=>f.y)),x1=Math.max(...fr.map(f=>f.x+f.w)),y1=Math.max(...fr.map(f=>f.y+f.h)),bw=x1-x0,bh=y1-y0;
+    if(bw<=0||bh<=0)return;
+    const W=st.W*bw/100,H=st.H*bh/100;
+    fr.forEach(f=>{f.x=+((f.x-x0)/bw*100).toFixed(3);f.y=+((f.y-y0)/bh*100).toFixed(3);f.w=+(f.w/bw*100).toFixed(3);f.h=+(f.h/bh*100).toFixed(3)});
+    st.W=+W.toFixed(3);st.H=+H.toFixed(3);head();draw();
+  }
+  const pt=e=>{const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*100,y:(e.clientY-r.top)/r.height*100}};
+  let drag=null;
+  cv.addEventListener('pointerdown',e=>{
+    const fe=e.target.closest('.tdf'),pp=pt(e);
+    if(fe){const i=+fe.dataset.i;sel=i;drag={t:e.target.closest('.tdh')?'rs':'mv',i,x0:pp.x,y0:pp.y,o:{...st.frames[i]}}}
+    else{st.frames.push({x:clamp(sn(pp.x),0,100),y:clamp(sn(pp.y),0,100),w:0,h:0});sel=st.frames.length-1;drag={t:'new',i:sel,x0:clamp(sn(pp.x),0,100),y0:clamp(sn(pp.y),0,100)}}
+    try{cv.setPointerCapture(e.pointerId)}catch(_){}draw();e.preventDefault();
+  });
+  cv.addEventListener('pointermove',e=>{
+    if(!drag)return;const pp=pt(e),f=st.frames[drag.i],o=drag.o;if(!f)return;
+    if(drag.t==='mv'){f.x=+clamp(sn(o.x+pp.x-drag.x0),0,100-o.w).toFixed(2);f.y=+clamp(sn(o.y+pp.y-drag.y0),0,100-o.h).toFixed(2)}
+    else if(drag.t==='rs'){f.w=+clamp(sn(o.x+o.w+pp.x-drag.x0)-o.x,MIN,100-o.x).toFixed(2);f.h=+clamp(sn(o.y+o.h+pp.y-drag.y0)-o.y,MIN,100-o.y).toFixed(2)}
+    else{const x=clamp(sn(pp.x),0,100),y=clamp(sn(pp.y),0,100);f.x=Math.min(drag.x0,x);f.y=Math.min(drag.y0,y);f.w=Math.abs(x-drag.x0);f.h=Math.abs(y-drag.y0)}
+    draw();
+  });
+  const end=()=>{if(!drag)return;const f=st.frames[drag.i];if(drag.t==='new'&&f&&(f.w<MIN||f.h<MIN)){st.frames.splice(drag.i,1);sel=-1}drag=null;draw()};
+  cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
+  const addFrame=(f)=>{st.frames.push(f);sel=st.frames.length-1;draw()};
+  const shape=(f,r)=>{const[n,m]=r.split('/').map(Number);let w=f.w,h=w*st.W/((n/m)*st.H);if(h>100-f.y||h<MIN){h=Math.min(100-f.y,Math.max(MIN,h));w=h*(n/m)*st.H/st.W}if(w>100-f.x){w=100-f.x;h=w*st.W/((n/m)*st.H)}f.w=+w.toFixed(2);f.h=+h.toFixed(2)};
+  d.addEventListener('keydown',e=>{
+    if(/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)&&e.target.type!=='checkbox')return;
+    const f=st.frames[sel];if(!f)return;const k=e.key,stp=e.shiftKey?5:1;
+    if(k==='Delete'||k==='Backspace'){st.frames.splice(sel,1);sel=-1;draw();e.preventDefault()}
+    else if(k.startsWith('Arrow')){if(k==='ArrowLeft')f.x=clamp(f.x-stp,0,100-f.w);if(k==='ArrowRight')f.x=clamp(f.x+stp,0,100-f.w);if(k==='ArrowUp')f.y=clamp(f.y-stp,0,100-f.h);if(k==='ArrowDown')f.y=clamp(f.y+stp,0,100-f.h);draw();e.preventDefault()}
+  });
+  d.addEventListener('change',e=>{
+    if(e.target.id==='td-ratio'&&e.target.value!=='cur'){const[n,m]=e.target.value.split('/').map(Number);st.W=n;st.H=m;head();draw()}
+    else if(e.target.id==='td-sel'){const id=e.target.value,t=saved().find(x=>x.id===id);sel=-1;if(t){editId=t.id;st={name:t.name,W:t.W,H:t.H,frames:t.frames.map(f=>({...f}))}}else{editId=null;st={name:'',W:st.W,H:st.H,frames:[]}}head();draw()}
+  });
+  d.addEventListener('input',e=>{if(e.target.id==='td-name')st.name=e.target.value});
+  d.addEventListener('click',async e=>{
+    const b=e.target.closest('[data-td]');if(!b)return;const a=b.dataset.td;
+    if(a==='add'){const w=st.W>=st.H?30:40,h=Math.min(90,w*st.W/(4/3*st.H)),hit=(x,y)=>st.frames.some(f=>x<f.x+f.w&&x+w>f.x&&y<f.y+f.h&&y+h>f.y);let pos=null;
+      for(let y=0;y<=100-h&&!pos;y+=2.5)for(let x=0;x<=100-w&&!pos;x+=2.5)if(!hit(x,y))pos=[x,y];
+      const o=st.frames.length%5*4;addFrame({x:pos?pos[0]:clamp(5+o,0,100-w),y:pos?pos[1]:clamp(5+o,0,100-h),w,h:+h.toFixed(2)})}
+    else if(a==='dup'){const f=st.frames[sel];if(f)addFrame({...f,x:clamp(f.x+3,0,100-f.w),y:clamp(f.y+3,0,100-f.h)})}
+    else if(a==='del'){if(st.frames[sel]){st.frames.splice(sel,1);sel=-1;draw()}}
+    else if(a==='ar'){const f=st.frames[sel];if(f){shape(f,b.dataset.v);draw()}else toast('Select a frame first')}
+    else if(a==='fit'){fit()}
+    else if(a==='cancel')closeModal();
+    else if(a==='rm'){if(!editId)return;closeModal();if(!await ask('Delete this saved layout? Mounts using it keep their '+FW()+'s and switch to a plain grid.','Delete'))return;deleteTpl(editId)}
+    else if(a==='save'){
+      if(!st.frames.length){toast('Add at least one frame');return}
+      if(editId){const key='u:'+editId,need=Math.max(0,...S.patients.flatMap(q=>(q.mounts||[]).filter(m=>m.tpl===key).map(m=>Object.keys(m.slots).length)));if(st.frames.length<need){toast('Keep at least '+need+' frames: a mount using this layout holds '+need+' '+FW()+'s');return}}
+      if(q('#td-afit').checked)fit();
+      const ord=tdOrder(st.frames),name=(st.name||'').trim()||'My layout '+(saved().length+1);
+      const t={id:editId||uid(),name,kind,W:st.W,H:st.H,frames:ord.map(i=>({x:+st.frames[i].x,y:+st.frames[i].y,w:+st.frames[i].w,h:+st.frames[i].h}))};
+      const i=tpls().findIndex(x=>x.id===t.id);if(i>=0)tpls()[i]=t;else tpls().push(t);
+      closeModal();saveTpl(t,fromNew,cm);
+    }
+  });
+  head();draw();
+}
+function reflowMount(m){const total=layout(m).flat().length,ids=Object.keys(m.slots).map(Number).sort((a,b)=>a-b),over=ids.filter(i=>i>=total),free=[];for(let i=0;i<total;i++)if(!m.slots[i])free.push(i);over.forEach((i,k)=>{if(free[k]!=null){m.slots[free[k]]=m.slots[i];delete m.slots[i]}})}
+function saveTpl(t,fromNew,cm){
+  const p=P(),key='u:'+t.id;
+  p&&p.mounts.forEach(m=>{if(m.tpl===key)reflowMount(m)});
+  S.patients.forEach(q=>q.mounts&&q.mounts.forEach(m=>{if(m.tpl===key&&q!==p)reflowMount(m)}));
+  if(!p){save();return}
+  if(fromNew){const m={id:uid(),tpl:key,date:today(),name:'',kind:curKind(),cols:4,rows:2,slots:{},labels:{}};p.mounts.push(m);ui.mountId=m.id;save();rerender();toast('Layout saved · new mount created');return}
+  const m=cm||curMount(p);
+  if(m&&m.tpl!==key){applyLayout(p,m,{tpl:key});toast('Layout saved');return}
+  save();rerender();toast('Layout saved');
+}
+function deleteTpl(id){
+  const key='u:'+id;
+  S.patients.forEach(q=>(q.mounts||[]).forEach(m=>{if(m.tpl===key){const n=Math.max(0,...Object.keys(m.slots).map(Number))+1,cols=Math.min(5,Math.max(1,n));m.tpl='custom';m.cols=cols;m.rows=Math.max(2,Math.ceil(n/cols))}}));
+  S.tpls=tpls().filter(t=>t.id!==id);save();rerender();toast('Layout deleted');
+}
+
+/* ============ crop & zoom (photographs) ============ */
+function openCrop(idx){
+  const p=P(),m=curMount(p),s=m&&m.slots[idx];if(!s)return;
+  const meta=p.images.find(i=>i.id===s.img);if(!meta||!meta.w)return;
+  const sw=rotOf(s)%180!==0,iw=sw?meta.h:meta.w,ih=sw?meta.w:meta.h,AR=iw/ih,MIN=.04;
+  const st=cropOri(s)||[0,0,1,1];let R={x:st[0],y:st[1],w:st[2],h:st[3]},lock=null;
+  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+  const d=document.createElement('div');d.className='ov dark';d.id='cropper';
+  d.innerHTML=`<div class="vbar"><b>Crop / zoom</b><span class="muted" style="font-size:12px;color:#9fb5bb">Drag the box to move it · drag its edges or corners to resize</span><span class="sp"></span></div>
+  <div class="cbar"><span>Shape</span><button class="btn ib" data-k="free">Free</button><button class="btn ib" data-k="orig">Original</button><button class="btn ib" data-k="4/3">4:3</button><button class="btn ib" data-k="3/4">3:4</button><button class="btn ib" data-k="1/1">1:1</button><button class="btn ib" data-k="3/2">3:2</button><label class="sl" style="margin-left:10px">Zoom <input type="range" id="cz" min="1" max="8" step="0.05" value="1"></label><span id="czv" style="min-width:34px;font-size:12px"></span></div>
+  <div class="cstage"><div class="cwrap" id="cw" style="width:min(92vw,calc(66vh*${AR.toFixed(4)}));aspect-ratio:${AR.toFixed(4)}"><div class="fb" style="position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto"><img data-img="${s.img}" style="${imgStyle({...s,crop:null})}" alt=""></div><div class="crop" id="cr">${['nw','n','ne','e','se','s','sw','w'].map(h=>`<i data-h="${h}"></i>`).join('')}</div></div></div>
+  <div class="cbar" style="justify-content:flex-end"><span class="muted" id="cinfo" style="margin-right:auto;font-size:12px;color:#9fb5bb"></span><button class="btn" data-k="reset">Reset crop</button><button class="btn" data-k="cancel">Cancel</button><button class="btn pri" data-k="ok">Apply</button></div>`;
+  host().appendChild(d);hydrate(d);
+  const cw=$('#cw',d),cr=$('#cr',d),sl=$('#cz',d);
+  const kk=rho=>iw/(ih*rho);               /* H = W*kk for a locked pixel aspect */
+  const curRho=()=>(R.w*iw)/(R.h*ih);
+  const wmax=rho=>Math.min(1,1/kk(rho));
+  function paint(){
+    cr.style.cssText=`left:${R.x*100}%;top:${R.y*100}%;width:${R.w*100}%;height:${R.h*100}%`;
+    $('#cinfo',d).textContent=Math.round(R.w*iw)+' × '+Math.round(R.h*ih)+' px';
+    const z=wmax(curRho())/R.w;$('#czv',d).textContent=z.toFixed(1)+'×';if(document.activeElement!==sl)sl.value=clamp(z,1,8);
+    const val=k=>{if(k==='orig')return AR;if(k.includes('/')){const q=k.split('/').map(Number);return q[0]/q[1]}return null};
+    $$('[data-k]',d).forEach(b=>{const k=b.dataset.k,v=val(k);b.classList.toggle('on',k==='free'?lock==null:v!=null&&lock!=null&&Math.abs(v-lock)<1e-6)});
+  }
+  function setLock(rho){
+    lock=rho;if(rho==null){paint();return}
+    /* largest box of that shape inside the current one, same centre */
+    const cx=R.x+R.w/2,cy=R.y+R.h/2;let W=R.w,H=W*kk(rho);if(H>R.h){H=R.h;W=H/kk(rho)}
+    R={x:clamp(cx-W/2,0,1-W),y:clamp(cy-H/2,0,1-H),w:W,h:H};paint();
+  }
+  function drag(h,dx,dy,o){
+    let l=o.x,t=o.y,r=o.x+o.w,b=o.y+o.h;
+    if(h.includes('w'))l=clamp(o.x+dx,0,r-MIN);if(h.includes('e'))r=clamp(o.x+o.w+dx,l+MIN,1);
+    if(h.includes('n'))t=clamp(o.y+dy,0,b-MIN);if(h.includes('s'))b=clamp(o.y+o.h+dy,t+MIN,1);
+    if(lock){
+      const k=kk(lock),hH=/[we]/.test(h),hV=/[ns]/.test(h);let W=r-l,H=b-t;
+      if(hH&&!hV){const cy=o.y+o.h/2;H=Math.min(W*k,2*Math.min(cy,1-cy));W=H/k;if(h==='w')l=r-W;else r=l+W;t=cy-H/2;b=cy+H/2}
+      else if(hV&&!hH){const cx=o.x+o.w/2;W=Math.min(H/k,2*Math.min(cx,1-cx));H=W*k;if(h==='n')t=b-H;else b=t+H;l=cx-W/2;r=cx+W/2}
+      else{const mW=h.includes('w')?o.x+o.w:1-o.x,mH=h.includes('n')?o.y+o.h:1-o.y;W=Math.max(MIN,Math.min(W,mW,mH/k));H=W*k;if(h.includes('w'))l=r-W;else r=l+W;if(h.includes('n'))t=b-H;else b=t+H}
+    }
+    return{x:l,y:t,w:r-l,h:b-t};
+  }
+  let dr=null;
+  cw.addEventListener('pointerdown',e=>{
+    const hi=e.target.closest('[data-h]'),inBox=e.target.closest('#cr');if(!inBox)return;
+    const rc=cw.getBoundingClientRect();dr={h:hi?hi.dataset.h:'move',x:e.clientX,y:e.clientY,o:{...R},w:rc.width,hh:rc.height};
+    try{cw.setPointerCapture(e.pointerId)}catch(_){}e.preventDefault();
+  });
+  cw.addEventListener('pointermove',e=>{
+    if(!dr)return;const dx=(e.clientX-dr.x)/dr.w,dy=(e.clientY-dr.y)/dr.hh;
+    if(dr.h==='move')R={...dr.o,x:clamp(dr.o.x+dx,0,1-dr.o.w),y:clamp(dr.o.y+dy,0,1-dr.o.h)};else R=drag(dr.h,dx,dy,dr.o);
+    paint();
+  });
+  const up=()=>{dr=null};cw.addEventListener('pointerup',up);cw.addEventListener('pointercancel',up);
+  sl.addEventListener('input',()=>{const z=+sl.value,rho=curRho(),W=wmax(rho)/z,H=W*kk(rho),cx=R.x+R.w/2,cy=R.y+R.h/2;R={x:clamp(cx-W/2,0,1-W),y:clamp(cy-H/2,0,1-H),w:W,h:H};paint()});
+  d.addEventListener('click',e=>{
+    const b=e.target.closest('[data-k]');if(!b)return;const k=b.dataset.k;
+    if(k==='free')setLock(null);else if(k==='orig')setLock(AR);else if(k.includes('/')){const[a,c]=k.split('/').map(Number);setLock(a/c)}
+    else if(k==='reset'){R={x:0,y:0,w:1,h:1};paint()}
+    else if(k==='cancel')d.remove();
+    else if(k==='ok'){const full=R.x<.002&&R.y<.002&&R.w>.996&&R.h>.996;
+      if(full)delete s.crop;else s.crop=cropFromOri(s,[R.x,R.y,R.w,R.h]);
+      d.remove();pruneImages(p);save();refreshMount();toast(full?'Crop removed':'Cropped')}
+  });
+  paint();
+}
+function openViewer(idx){
+  const p=P(),m=curMount(p),s=m.slots[idx];if(!s)return;
+  const d=document.createElement('div');d.className='ov dark';d.id='viewer';d.dataset.idx=idx;
+  d.innerHTML=`<div class="vbar"><b>${esc(slotLabelOf(m,idx)||(FW()==='photo'?'Photo':'Film'))} <span style="font-weight:400;opacity:.7;font-size:12px">${(()=>{const f=Object.keys(m.slots).map(Number).sort((a,b)=>a-b);return f.length>1?(f.indexOf(idx)+1)+' / '+f.length:''})()}</span></b><label>Brightness <input type="range" min="30" max="250" data-v="br" value="${s.br||100}"></label><label>Contrast <input type="range" min="30" max="300" data-v="ct" value="${s.ct||100}"></label><label><input type="checkbox" data-v="inv" ${s.inv?'checked':''}> Invert</label><button class="btn" data-v="rot">↻</button><button class="btn" data-v="flip" title="Flip horizontally">⇋</button><button class="btn" data-v="flipv" title="Flip vertically">⇅</button><button class="btn" data-v="zin">＋</button><button class="btn" data-v="zout">－</button><button class="btn" data-v="reset">Reset</button><div class="sp" style="flex:1"></div><button class="btn" data-v="close">Close ✕</button></div><div class="stage" id="stage"><div class="zoom" id="zoom"><img data-img="${s.img}" alt=""></div></div>`;
+  host().appendChild(d);hydrate(d);
+  const img=$('img',d),zoom=$('#zoom',d),stage=$('#stage',d);let z=1,tx=0,ty=0;
+  const frameBox=()=>{const c=cropRect(s);if(!c){zoom.style.cssText='';return ''}
+    const im=p.images.find(i=>i.id===s.img),sw=rotOf(s)%180!==0,iw=im.w*c.w,ih=im.h*c.h,ar=sw?ih/iw:iw/ih;
+    zoom.style.cssText=`inset:auto;left:50%;top:50%;width:min(100cqw,calc(100cqh*${ar.toFixed(5)}));height:min(100cqh,calc(100cqw/${ar.toFixed(5)}));container-type:size;overflow:hidden`;return 'translate(-50%,-50%) '};
+  const paint=()=>{const pre=frameBox();img.style.cssText=imgStyle(s);zoom.style.transform=`${pre}translate(${tx}px,${ty}px) scale(${z})`};paint();
+  d.addEventListener('input',e=>{const k=e.target.dataset.v;if(k==='br'||k==='ct')s[k]=+e.target.value;if(k==='inv')s.inv=e.target.checked?1:0;paint();save()});
+  d.addEventListener('click',e=>{const k=e.target.dataset.v;if(!k)return;
+    if(k==='rot')s.rot=((s.rot||0)+90)%360;else if(k==='flip')s.flip=s.flip?0:1;else if(k==='flipv')s.flipv=s.flipv?0:1;else if(k==='zin')z=Math.min(10,z*1.25);else if(k==='zout')z=Math.max(.5,z/1.25);
+    else if(k==='reset'){s.br=100;s.ct=100;s.inv=0;s.rot=0;s.flip=0;s.flipv=0;z=1;tx=ty=0;$$('[data-v=br],[data-v=ct]',d).forEach(i=>i.value=100);$('[data-v=inv]',d).checked=false}
+    else if(k==='close'){closeViewer();return}
+    paint();save()});
+  stage.addEventListener('wheel',e=>{e.preventDefault();z=Math.max(.5,Math.min(10,z*(e.deltaY<0?1.15:1/1.15)));paint()},{passive:false});
+  stage.addEventListener('dblclick',()=>closeViewer());
+  let drag=null;stage.addEventListener('pointerdown',e=>{drag=[e.clientX-tx,e.clientY-ty];stage.setPointerCapture(e.pointerId);stage.style.cursor='grabbing'});
+  stage.addEventListener('pointermove',e=>{if(drag){tx=e.clientX-drag[0];ty=e.clientY-drag[1];paint()}});
+  stage.addEventListener('pointerup',()=>{drag=null;stage.style.cursor='grab'});
+}
+function stepViewer(dir){
+  const v=$('#viewer');if(!v)return;const p=P(),m=curMount(p);if(!m)return;
+  const f=Object.keys(m.slots).map(Number).sort((a,b)=>a-b),i=f.indexOf(+v.dataset.idx),t=f[i+dir];if(t==null)return;
+  v.remove();ui.sel=[t];ui.anchor=t;refreshMount();openViewer(t);
+}
+function closeViewer(){const v=$('#viewer');if(v){v.remove();refreshMount()}}
+
+/* ============ PDF export ============ */
+let pdfLib=null;
+function loadPdf(){
+  if(window.jspdf)return Promise.resolve();
+  if(!pdfLib)pdfLib=new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';s.onload=res;s.onerror=()=>{pdfLib=null;rej(new Error('load'))};document.head.appendChild(s)});
+  return pdfLib;
+}
+const MM=0.3528;let _cv=null;
+function cv2d(){if(!_cv){try{_cv=document.createElement('canvas').getContext('2d')}catch(e){}}return _cv}
+function tw(str,size){const c=cv2d();if(!c)return String(str).length*size*MM*.5;c.font=`${size*4}px Inter,'Noto Sans Thai',sans-serif`;return c.measureText(str).width/4*MM}
+function fit(str,max,size){str=String(str==null?'':str);if(tw(str,size)<=max)return str;while(str.length&&tw(str+'…',size)>max)str=str.slice(0,-1);return str+'…'}
+function wrapText(str,max,size){const out=[];String(str||'').split(/\n/).forEach(par=>{let line='',sp=-1;for(const ch of par){if(line&&tw(line+ch,size)>max){if(sp>0){out.push(line.slice(0,sp));line=line.slice(sp+1)}else{out.push(line);line=''}sp=-1}line+=ch;if(ch===' ')sp=line.length-1}out.push(line)});return out}
+/* text helper: Latin via PDF fonts, anything else (e.g. Thai) rendered through a canvas */
+function T(doc,str,x,y,size,o){o=o||{};str=String(str==null?'':str);if(!str)return;size=size||9;if(o.max)str=fit(str,o.max,size);
+  const col=o.color||[20,30,40];
+  const c=document.createElement('canvas');let ctx=null;try{ctx=c.getContext('2d')}catch(e){}
+  if(doc.isCanvas||!/[^\x00-\x7f]/.test(str)||!ctx){doc.setFont('helvetica',o.bold?'bold':'normal');doc.setFontSize(size);doc.setTextColor(col[0],col[1],col[2]);doc.text(str,x,y,{align:o.align||'left'});return}
+  const k=4,font=`${o.bold?'600 ':''}${size*k}px Inter,'Noto Sans Thai',sans-serif`;ctx.font=font;const px=Math.ceil(ctx.measureText(str).width)+4;
+  c.width=px;c.height=Math.ceil(size*k*1.5);ctx.font=font;ctx.fillStyle=`rgb(${col[0]},${col[1]},${col[2]})`;ctx.fillText(str,2,size*k*1.05);
+  const wmm=px/k*MM,hmm=c.height/k*MM;let xx=x;if(o.align==='right')xx=x-wmm;else if(o.align==='center')xx=x-wmm/2;
+  doc.addImage(c.toDataURL('image/png'),'PNG',xx,y-size*1.05*MM,wmm,hmm);
+}
+function pdfHead(doc,p,title,W){
+  doc.setFillColor(17,94,89);doc.rect(0,0,W,14,'F');
+  T(doc,'PerioProfile'+(S.settings.clinic?'  ·  '+S.settings.clinic:''),10,9,11,{bold:1,color:[255,255,255]});T(doc,title,W-10,9,10,{align:'right',color:[255,255,255]});
+  T(doc,pname(p),10,22,13,{bold:1});const a=age(p.dob);
+  T(doc,[p.hn?'HN '+p.hn:'',a!==''?a+' y':'',p.sex,p.phone].filter(Boolean).join('  ·  '),10,28,9,{color:[90,110,120]});
+  const al=[p.allergies?'Allergies: '+p.allergies:'',...MED.filter(([k])=>p.med[k]).map(([,n])=>n)].filter(Boolean).join(' · ');
+  if(al)T(doc,al,10,33,8,{color:[180,40,30],max:W-20});
+  return 38;
+}
+const fmtN=n=>Number(n||0).toLocaleString('en-US',{maximumFractionDigits:2});
+function pdfInfo(doc,p,W,H){
+  let y=pdfHead(doc,p,'Patient profile',W);
+  const med=MED.filter(([k])=>p.med[k]).map(([,n])=>n).join(', ');
+  const rows=[['Date of birth',p.dob],['Phone',p.phone],['Email',p.email],['Address',p.address],['Occupation',p.occupation],['Emergency contact',[p.ecName,p.ecPhone].filter(Boolean).join(' · ')],['Chief complaint',p.complaint],['Medical conditions',med],['Allergies',p.allergies],['Medications',p.meds],['Medical notes',p.medNotes],['Smoking',p.smoke],['Brushing',p.brushing],['Interdental cleaning',p.interdental],['Dental history',p.dentalHx],['Notes',p.notes]];
+  rows.forEach(([k,v])=>{if(!v)return;const lines=wrapText(v,W-65,9),h=lines.length*4.6+2;if(y+h>H-12){doc.addPage();y=pdfHead(doc,p,'Patient profile',W)}
+    T(doc,k,10,y+3.5,8.5,{bold:1,color:[90,110,120]});lines.forEach((l,i)=>T(doc,l,55,y+3.5+i*4.6,9));y+=h});
+}
+function pdfPlan(doc,p,W,H){
+  let y=pdfHead(doc,p,'Treatment plan',W);const cur=S.settings.cur||'';
+  const act=p.plan.filter(i=>i.status!=='declined'),tot=act.reduce((a,i)=>a+(+i.fee||0),0),done=act.filter(i=>i.status==='completed').reduce((a,i)=>a+(+i.fee||0),0);
+  T(doc,`Total ${cur}${fmtN(tot)}     Completed ${cur}${fmtN(done)}     Remaining ${cur}${fmtN(tot-done)}`,10,y+2,9.5,{bold:1});y+=8;
+  const head=()=>{doc.setFillColor(230,238,241);doc.rect(10,y,W-20,6,'F');T(doc,'Tooth / area',11,y+4.2,8,{bold:1});T(doc,'Procedure',34,y+4.2,8,{bold:1});T(doc,'Status',104,y+4.2,8,{bold:1});T(doc,'Fee ('+cur+')',148,y+4.2,8,{bold:1,align:'right'});T(doc,'Note',152,y+4.2,8,{bold:1});y+=7};
+  const need=h=>{if(y+h>H-12){doc.addPage();y=pdfHead(doc,p,'Treatment plan',W);head()}};
+  head();
+  if(!p.plan.length)T(doc,'No treatment items.',10,y+4,9,{color:[90,110,120]});
+  [1,2,3,4].forEach(ph=>{const items=p.plan.filter(i=>i.phase===ph);if(!items.length)return;need(14);
+    doc.setFillColor(238,246,246);doc.rect(10,y,W-20,6,'F');T(doc,PHASES[ph].replace('–','-'),11,y+4.2,8.5,{bold:1,color:[17,94,89]});y+=7;
+    items.forEach(it=>{need(7);const dim=it.status==='declined'?[140,150,158]:[20,30,40];
+      T(doc,it.tooth,11,y+4,8.5,{max:22,color:dim});T(doc,it.proc,34,y+4,8.5,{max:68,color:dim});
+      T(doc,(STATUS.find(s=>s[0]===it.status)||[0,it.status])[1],104,y+4,8.5,{color:dim});
+      if(it.fee!=='')T(doc,fmtN(it.fee),148,y+4,8.5,{align:'right',color:dim});T(doc,it.note,152,y+4,8,{max:48,color:[90,110,120]});
+      doc.setDrawColor(228,234,237);doc.setLineWidth(.1);doc.line(10,y+6,W-10,y+6);y+=6.5})});
+}
+function pdfPerio(doc,p,ch,W,H){
+  let y=pdfHead(doc,p,'Periodontal chart  ·  '+ch.date,W);const s=stats(ch),f1=v=>v==null?'–':v.toFixed(0);
+  T(doc,`Teeth ${s.teeth} (${s.miss} missing)    Mean PD ${s.mean==null?'–':s.mean.toFixed(2)} mm    PD 4-5: ${s.n45}    PD >=6: ${s.n6}    BOP ${f1(s.bopP)}%    Plaque ${f1(s.plP)}%    Max PD ${s.maxPD}    Max CAL ${s.maxCAL}`,10,y+2,8.5,{bold:1});y+=5;
+  const dx=[ch.dx.stage,ch.dx.grade,ch.dx.extent,ch.dx.text].filter(Boolean).join('  ·  ');
+  if(dx){T(doc,'Diagnosis: '+dx,10,y+2.5,8.5,{max:W-20});y+=5}
+  if(ch.note){T(doc,'Note: '+ch.note,10,y+2.5,8.5,{max:W-20,color:[90,110,120]});y+=5}
+  y+=2;const x0=30,tw16=(W-10-x0)/16,sw=tw16/3,rh=3.9;
+  const box=(x,w,fill,txt,o)=>{doc.setDrawColor(205,216,221);doc.setLineWidth(.1);if(fill){doc.setFillColor(fill[0],fill[1],fill[2]);doc.rect(x,y,w,rh,'FD')}else doc.rect(x,y,w,rh,'S');if(txt!==''&&txt!=null)T(doc,txt,x+w/2,y+rh*.74,(o&&o.size)||6.5,{align:'center',bold:o&&o.bold,color:(o&&o.color)||[20,30,40]})};
+  ['U','L'].forEach(arch=>{const teeth=arch==='U'?UP:LO,sides=arch==='U'?[['b','Buccal'],['l','Palatal']]:[['l','Lingual'],['b','Buccal']];
+    const lab=(t,bold)=>T(doc,t,10,y+rh*.74,6.5,{color:[90,110,120],bold});
+    lab(arch==='U'?'Upper':'Lower',1);teeth.forEach((f,j)=>{const t=ch.t[f];box(x0+j*tw16,tw16,t.x?[203,213,219]:t.imp?[221,214,254]:[230,240,242],tn(f)+(t.imp?' (I)':''),{bold:1,size:7})});y+=rh;
+    [['mob','Mobility'],['fur','Furcation']].forEach(([k,l])=>{lab(l);teeth.forEach((f,j)=>{const t=ch.t[f],v=t[k];box(x0+j*tw16,tw16,t.x?[226,232,236]:null,t.x||v===''?'':(k==='fur'?['0','I','II','III'][v]:String(v)))});y+=rh});
+    sides.forEach(([sd,nm])=>{
+      const site=(label,fn,fillFn)=>{lab(nm+' '+label);teeth.forEach((f,j)=>{const t=ch.t[f];ORD(f).forEach((i,d)=>{const x=x0+j*tw16+d*sw;if(t.x){box(x,sw,[226,232,236],'');return}fn(x,t,i,fillFn?fillFn(t,i):null)})});y+=rh};
+      site('PD',(x,t,i,fill)=>box(x,sw,fill,t[sd].pd[i]),(t,i)=>{const v=t[sd].pd[i];return v===''?null:v>=6?[254,202,202]:v>=4?[253,230,138]:[236,253,245]});
+      site('Rec',(x,t,i)=>box(x,sw,null,t[sd].gm[i]));
+      site('CAL',(x,t,i)=>box(x,sw,null,calOf(t[sd].pd[i],t[sd].gm[i]),{color:[90,100,110]}));
+      site('BOP',(x,t,i)=>{box(x,sw,null,'');if(t[sd].bop[i]){doc.setFillColor(220,38,38);doc.circle(x+sw/2,y+rh/2,.85,'F')}});
+      site('PI',(x,t,i)=>{box(x,sw,null,'');if(t[sd].pl[i]){doc.setFillColor(37,99,235);doc.rect(x+sw/2-.8,y+rh/2-.8,1.6,1.6,'F')}});
+    });
+    y+=3;
+  });
+  T(doc,'PD = probing depth (mm), Rec = recession (+) / overgrowth (-), CAL = PD + Rec, BOP = bleeding on probing, PI = plaque. Sites per tooth shown left to right as on the screen chart.',10,y+1,7,{color:[110,125,135]});
+}
+async function slotJpeg(s,w,h,asCanvas){
+  const u=await getImg(s.img);if(!u)return null;
+  const im=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=u});
+  const k=Math.min(15,2400/Math.max(w,h)),cw=Math.round(w*k),ch=Math.round(h*k),c=document.createElement('canvas');c.width=cw;c.height=ch;
+  const x=c.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,cw,ch);
+  const r=((s.rot||0)%360+360)%360,sw=r%180!==0,cr=cropRect(s)||{x:0,y:0,w:1,h:1},sx=cr.x*im.naturalWidth,sy=cr.y*im.naturalHeight,sW=cr.w*im.naturalWidth,sH=cr.h*im.naturalHeight,bw=sw?ch:cw,bh=sw?cw:ch,sc=Math.min(bw/sW,bh/sH);
+  x.save();x.translate(cw/2,ch/2);x.scale(s.flip?-1:1,s.flipv?-1:1);x.rotate(r*Math.PI/180);
+  try{x.filter=`brightness(${s.br||100}%) contrast(${s.ct||100}%) invert(${s.inv?1:0})`}catch(e){}
+  x.drawImage(im,sx,sy,sW,sH,-sW*sc/2,-sH*sc/2,sW*sc,sH*sc);x.restore();
+  return asCanvas?c:c.toDataURL('image/jpeg',.9);
+}
+async function pdfMount(doc,p,m,W,H){
+  let y=pdfHead(doc,p,(mkind(m)==='photo'?'Photographs':'Radiographs')+'  ·  '+m.date,W);
+  if(m.name){T(doc,m.name,10,y+2,9,{bold:1});y+=5}
+  const rows=rowsFor(p,m),max=Math.max(...rows.map(r=>r.length)),gap=m.stitch?0:2,aw=W-20,ah=H-y-12;
+  /* exported mounts have no frames: each film is drawn in a box that fits it exactly, empty slots are left blank */
+  const drawCell=async(x,y,w,h,idx,def)=>{const s=m.slots[idx],lab=slotLab(m,s,idx,def);
+    if(s){const ar=slotAr(p,m,idx,def),bw=ar>=w/h?w:h*ar,bh=bw/ar,bx=x+(w-bw)/2,by=y+(h-bh)/2;
+      doc.setFillColor(0,0,0);doc.rect(bx,by,bw,bh,'F');
+      try{const d=await slotJpeg(s,bw,bh,doc.isCanvas);if(d)doc.addImage(d,'JPEG',bx,by,bw,bh)}catch(e){}
+      const im=p.images.find(i=>i.id===s.img);if(im&&m.showDates!==false)T(doc,im.date,bx+1.2,by+3.2,6,{color:[150,216,210]});
+      if(m.showLabels!==false)T(doc,lab,bx+1.2,by+bh-1.3,6.5,{color:[207,227,232],max:bw-2})}};
+  const ft=freeT(m);
+  if(ft){const rt=ft.W/ft.H,cw=Math.min(aw,ah*rt),ch=cw/rt,x0=10+(aw-cw)/2;let i=0;
+    for(const def of rows[0]){const f=def.free;await drawCell(x0+f.x/100*cw,y+f.y/100*ch,f.w/100*cw,f.h/100*ch,i,def);i++}
+    return}
+  const cellAr=def=>{const q=def.a.split('/').map(Number);return q[0]/q[1]};
+  const geo=rows.map(r=>{const w=(aw*(r.length/max)-gap*(r.length-1))/r.length,hs=r.map(def=>w/cellAr(def));return {n:r.length,w,hs,h:Math.max(...hs)}});
+  const tot=geo.reduce((a,g)=>a+g.h,0)+gap*(geo.length-1),k=Math.min(1,ah/tot);let idx=0;
+  for(let ri=0;ri<rows.length;ri++){const g=geo[ri],w=g.w*k,rw=w*g.n+gap*(g.n-1),x0=10+(aw-rw)/2;
+    for(let ci=0;ci<g.n;ci++){await drawCell(x0+ci*(w+gap),y,w,g.hs[ci]*k,idx,rows[ri][ci]);idx++}
+    y+=g.h*k+gap}
+}
+async function fillDoc(doc,p,tab,ch,m){
+  const W=doc.internal.pageSize.getWidth(),H=doc.internal.pageSize.getHeight();
+  if(tab==='info')pdfInfo(doc,p,W,H);else if(tab==='plan')pdfPlan(doc,p,W,H);else if(tab==='perio')pdfPerio(doc,p,ch,W,H);else await pdfMount(doc,p,m,W,H);
+  const n=doc.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);T(doc,'Generated '+today()+(n>1?'   ·   page '+i+'/'+n:''),W-10,H-5,7,{align:'right',color:[130,140,150]})}
+}
+/* Minimal canvas-backed stand-in for the jsPDF calls used above: black-background theme for image export */
+function CanvasDoc(W,H){
+  const K=8,pages=[];let cv,cx,fill='#000',stroke='#444',lw=1,tcol='#eee',fs=9,bold=false;
+  const lum=(r,g,b)=>.299*r+.587*g+.114*b,rgb=(r,g,b)=>`rgb(${Math.round(r)},${Math.round(g)},${Math.round(b)})`;
+  const np=()=>{cv=document.createElement('canvas');cv.width=Math.round(W*K);cv.height=Math.round(H*K);cx=cv.getContext('2d');cx.fillStyle='#000';cx.fillRect(0,0,cv.width,cv.height);pages.push(cv)};
+  np();
+  return {isCanvas:true,internal:{pageSize:{getWidth:()=>W,getHeight:()=>H}},
+    addPage(){np()},getNumberOfPages:()=>pages.length,setPage(i){cv=pages[i-1];cx=cv.getContext('2d')},
+    setFillColor(r,g,b){fill=lum(r,g,b)>=150?rgb(r*.42,g*.42,b*.42):rgb(r,g,b)},
+    setDrawColor(r,g,b){stroke=lum(r,g,b)>=150?rgb(r*.32,g*.32,b*.32):rgb(r,g,b)},
+    setLineWidth(w){lw=Math.max(1,w*K)},
+    setTextColor(r,g,b){const mn=Math.min(r,g,b),mx=Math.max(r,g,b);
+      if(mn>=200)tcol=rgb(r,g,b);
+      else if(mx-mn<40){const a=Math.min(245,Math.max(120,255-(r+g+b)/3));tcol=rgb(a,a,a)}
+      else tcol=rgb(Math.min(255,r*1.35+60),Math.min(255,g*1.35+60),Math.min(255,b*1.35+60))},
+    setFont(n,s){bold=s==='bold'},setFontSize(s){fs=s},
+    rect(x,y,w,h,st){if(st==='F'||st==='FD'||st==='DF'){cx.fillStyle=fill;cx.fillRect(x*K,y*K,w*K,h*K)}if(!st||st==='S'||st==='FD'||st==='DF'){cx.strokeStyle=stroke;cx.lineWidth=lw;cx.strokeRect(x*K,y*K,w*K,h*K)}},
+    line(x1,y1,x2,y2){cx.strokeStyle=stroke;cx.lineWidth=lw;cx.beginPath();cx.moveTo(x1*K,y1*K);cx.lineTo(x2*K,y2*K);cx.stroke()},
+    circle(x,y,r){cx.fillStyle=fill;cx.beginPath();cx.arc(x*K,y*K,r*K,0,Math.PI*2);cx.fill()},
+    text(str,x,y,o){cx.font=`${bold?'600 ':''}${fs*MM*K}px Inter,'Noto Sans Thai',sans-serif`;cx.fillStyle=tcol;cx.textAlign=(o&&o.align)||'left';cx.textBaseline='alphabetic';cx.fillText(str,x*K,y*K)},
+    addImage(src,f,x,y,w,h){cx.drawImage(src,x*K,y*K,w*K,h*K)},
+    finish(fmt){return new Promise(res=>{const out=document.createElement('canvas');out.width=pages[0].width;out.height=pages[0].height*pages.length;const o=out.getContext('2d');o.fillStyle='#000';o.fillRect(0,0,out.width,out.height);pages.forEach((c,i)=>o.drawImage(c,0,i*c.height));out.toBlob(b=>res(b),fmt==='jpeg'?'image/jpeg':'image/png',.93)})}};
+}
+async function exportImage(fmt){
+  const p=P();if(!p)return;const tab=view.tab==='photo'?'xray':view.tab;
+  const msg=t=>modal(`<p style="margin-top:0">${esc(t)}</p><div class="btns"><button class="btn pri" onclick="closeModal()">OK</button></div>`);
+  const ch=tab==='perio'?curChart(p):null,m=tab==='xray'?curMount(p):null;
+  if(tab==='perio'&&!ch)return msg('There is no periodontal exam to export yet.');
+  if(tab==='xray'&&!m)return msg('Create a mount first, then export it.');
+  setSaved('Building image…');
+  try{
+    const land=tab==='perio'||tab==='xray',doc=CanvasDoc(land?297:210,land?210:297);
+    await fillDoc(doc,p,tab,ch,m);
+    const blob=await doc.finish(fmt);if(!blob)throw new Error('image too large for this browser');
+    const ok=await saveFile(`perioprofile-${p.hn||'patient'}-${tab}-${today()}.${fmt==='jpeg'?'jpg':'png'}`,blob);
+    setSaved(ok?'Image exported':'Export failed');
+  }catch(e){setSaved('');msg('Could not build the image: '+(e&&e.message||e))}
+}
+function imageModal(){
+  const d=modal(`<h2>Export as image</h2><p class="muted" style="margin-top:0">Exports the current tab with a black background.</p><div class="btns" style="justify-content:flex-start"><button class="btn pri" data-fmt="png">PNG</button><button class="btn pri" data-fmt="jpeg">JPEG</button><button class="btn" data-x="0">Cancel</button></div>`);
+  d.addEventListener('click',e=>{const b=e.target.closest('[data-fmt]');if(b){closeModal();exportImage(b.dataset.fmt)}else if(e.target.closest('[data-x]'))closeModal()});
+}
+async function exportPdf(){
+  const p=P();if(!p)return;const tab=view.tab==='photo'?'xray':view.tab;
+  const msg=t=>modal(`<p style="margin-top:0">${esc(t)}</p><div class="btns"><button class="btn pri" onclick="closeModal()">OK</button></div>`);
+  const ch=tab==='perio'?curChart(p):null,m=tab==='xray'?curMount(p):null;
+  if(tab==='perio'&&!ch)return msg('There is no periodontal exam to export yet.');
+  if(tab==='xray'&&!m)return msg('Create a mount first, then export it.');
+  setSaved('Building PDF…');
+  try{await loadPdf()}catch(e){setSaved('');return msg('The PDF library could not be loaded. PDF export needs an internet connection.')}
+  try{
+    const land=tab==='perio'||tab==='xray',doc=new window.jspdf.jsPDF({orientation:land?'landscape':'portrait',unit:'mm',format:'a4'});
+    await fillDoc(doc,p,tab,ch,m);
+    const ok=await saveFile(`perioprofile-${p.hn||'patient'}-${tab}-${today()}.pdf`,doc.output('blob'));
+    setSaved(ok?'PDF exported':'Export failed');
+  }catch(e){setSaved('');msg('Could not build the PDF: '+(e&&e.message||e))}
+}
+
+/* ============ settings / backup ============ */
+async function saveFile(name,payload){
+  const isBlob=typeof Blob!=='undefined'&&payload instanceof Blob,blob=isBlob?payload:new Blob([payload],{type:'application/json'}),text=isBlob?null:payload;
+  try{if(window.claude&&claude.use){const d=await claude.use('downloads');if(d){try{await d.save({filename:name,data:blob});return true}catch(e){if(text!=null)try{await d.save({filename:name,data:text});return true}catch(e2){}}}}}catch(e){}
+  try{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();return true}catch(e){return false}
+}
+function exportHtmlDialog(){
+  closeModal();const cur=view.page==='patient'?view.pid:null;
+  const d=modal(`<h2>Export offline .html</h2><p class="muted" style="margin-top:0">Choose what goes into the file.</p>
+  <label style="display:flex;gap:8px;align-items:center;margin-bottom:6px"><input type="radio" name="xs" value="all" ${cur?'':'checked'}> <b>Whole data</b> (${S.patients.length} patient${S.patients.length===1?'':'s'}, clinic settings)</label>
+  <label style="display:flex;gap:8px;align-items:center;margin-bottom:6px"><input type="radio" name="xs" value="sel" ${cur?'checked':''}> <b>Selected patients only</b></label>
+  <div id="xs-list" style="max-height:240px;overflow:auto;border:1px solid var(--bd);border-radius:8px;padding:6px 10px;margin:0 0 10px 26px">${S.patients.map(p=>`<label style="display:flex;gap:8px;align-items:center;padding:3px 0"><input type="checkbox" data-xp="${p.id}" ${p.id===cur?'checked':''}> ${esc(pname(p))} <span class="muted">${p.images.length} image${p.images.length===1?'':'s'}</span></label>`).join('')||'<span class="muted">No patients yet.</span>'}</div>
+  <div class="btns"><button class="btn" data-x="0">Cancel</button><button class="btn pri" data-x="1">Export</button></div>`);
+  d.addEventListener('click',e=>{if(e.target.closest('#xs-list'))$('input[name=xs][value=sel]',d).checked=true;const b=e.target.closest('[data-x]');if(!b)return;
+    if(b.dataset.x!=='1'){closeModal();return}
+    const all=$('input[name=xs]:checked',d).value==='all',ids=$$('[data-xp]:checked',d).map(x=>x.dataset.xp);
+    if(!all&&!ids.length){toast('Select at least one patient');return}
+    closeModal();exportHtml(all?null:ids)});
+}
+const fileSafe=s=>String(s||'patient').replace(/[^\p{L}\p{N}_-]+/gu,'_').slice(0,40)||'patient';
+/* file name: YYYYMMDD-Name-HN-CLINIC.html (one patient); YYYYMMDD-PerioProfile-3patients.html / -all.html otherwise */
+const namePart=v=>String(v||'').trim().replace(/[\\/]+/g,'-').replace(/[:*?"<>|\u0000-\u001f]+/g,'').replace(/\s+/g,'_').replace(/^[._]+|[._]+$/g,'').slice(0,40);
+function exportName(ids){
+  const ymd=today().replace(/-/g,'');
+  if(ids&&ids.length===1){const p=S.patients.find(x=>x.id===ids[0]);if(p)return [ymd,namePart(p.name)||'patient',namePart(p.hn),namePart(p.clinic)].filter(Boolean).join('-')+'.html'}
+  return ymd+'-PerioProfile-'+(ids?ids.length+(ids.length===1?'patient':'patients'):'all')+'.html';
+}
+async function exportHtml(ids){
+  if(!PP_SRC){setSaved('Export failed');return}
+  const st=ids?Object.assign({},S,{patients:S.patients.filter(p=>ids.includes(p.id))}):S;
+  const imgs={};for(const p of st.patients)for(const im of p.images){const u=await getImg(im.id);if(u)imgs[im.id]=u}
+  const data=JSON.stringify({app:'PerioProfile',v:1,exported:new Date().toISOString(),partial:!!ids,state:st,images:imgs}).replace(/</g,'\\u003c').replace(/\u2028|\u2029/g,'');
+  const tag='<script type="application/json" id="pp-embed">'+data+'<\/script>\n';
+  const k=PP_SRC.indexOf('<script id="pp-app">');if(k<0){setSaved('Export failed');return}
+  const html=PP_SRC.slice(0,k)+tag+PP_SRC.slice(k);
+  const ok=await saveFile(exportName(ids),new Blob([html],{type:'text/html'}));
+  setSaved(ok?'Offline file exported':'Export failed');
+}
+async function loadEmbedded(mode){
+  const el=document.getElementById('pp-embed');if(!el)return false;
+  let j;try{j=JSON.parse(el.textContent);if(j.app!=='PerioProfile'||!j.state)throw 0}catch(e){return false}
+  const st=j.state;st.settings=Object.assign({clinic:'',cur:'฿',num:'FDI'},st.settings||{});st.clinics=st.clinics||[];
+  if(mode==='merge'&&S.patients.length){(st.clinics||[]).forEach(c=>{if(!S.clinics.includes(c))S.clinics.push(c)});(st.tags||[]).forEach(t=>{if(!tagList().includes(t))tagList().push(t)});(st.tpls||[]).forEach(t=>{if(!tpls().some(x=>x.id===t.id))tpls().push(t)});for(const q of st.patients){const i=S.patients.findIndex(x=>x.id===q.id);if(i>=0)S.patients[i]=q;else S.patients.push(q)}}
+  else S=st;
+  S.patients.forEach(p=>{p.charts=p.charts||[];p.plan=p.plan||[];p.images=p.images||[];p.mounts=p.mounts||[];p.med=p.med||{}});
+  for(const k in j.images){imgMem[k]=j.images[k];await DB.set('img',k,j.images[k])}
+  await DB.set('kv','state',S);histInit();await DB.set('kv','embedSeen',j.exported||'x');return true;
+}
+async function exportAll(){
+  const imgs={};for(const p of S.patients)for(const im of p.images){const u=await getImg(im.id);if(u)imgs[im.id]=u}
+  const ok=await saveFile('perioprofile-backup-'+today()+'.json',JSON.stringify({app:'PerioProfile',v:1,exported:new Date().toISOString(),state:S,images:imgs}));
+  setSaved(ok?'Backup exported':'Export failed');
+}
+function importBackup(file){
+  const r=new FileReader();r.onload=async()=>{
+    try{const j=JSON.parse(r.result);if(j.app!=='PerioProfile'||!j.state)throw 0;
+      if(!await ask('Replace ALL current data with this backup ('+j.state.patients.length+' patients)?','Replace'))return;
+      S=j.state;S.settings=Object.assign({clinic:'',cur:'฿',num:'FDI'},S.settings);S.clinics=S.clinics||[];
+      for(const k in j.images){imgMem[k]=j.images[k];await DB.set('img',k,j.images[k])}
+      await DB.set('kv','state',S);histInit();view={page:'list',pid:null,tab:'info',q:''};closeModal();render();setSaved('Backup restored')}
+    catch(e){modal(`<p style="margin-top:0">That file isn't a valid PerioProfile backup.</p><div class="btns"><button class="btn pri" onclick="closeModal()">OK</button></div>`)}};
+  r.readAsText(file);
+}
+const tagSetChips=()=>tagList().map((t,i)=>`<span class="chip t" style="font-size:13px">${esc(t)} <a href="#" data-act="tag-del" data-n="${i}" title="Remove this tag from the list and from all patients" style="text-decoration:none;color:#991b1b;margin-left:4px">✕</a></span>`).join('')||'<span class="muted">No tags yet.</span>';
+const clinicChips=()=>(S.clinics||[]).map((c,i)=>`<span class="chip" style="font-size:13px">${esc(c)} <a href="#" data-act="clinic-del" data-n="${i}" title="Remove from the list" style="text-decoration:none;color:#991b1b;margin-left:4px">✕</a></span>`).join('')||'<span class="muted">No clinics yet.</span>';
+function settingsModal(){
+  const d=modal(`<h2>Settings &amp; backup</h2><div class="grid"><label class="f">Clinic name<input type="text" data-set="clinic" value="${esc(S.settings.clinic)}"></label><div class="grid g2"><label class="f">Currency symbol<input type="text" data-set="cur" value="${esc(S.settings.cur)}"></label><label class="f">Tooth numbering<select data-set="num"><option value="FDI" ${S.settings.num==='FDI'?'selected':''}>FDI (11–48)</option><option value="UNI" ${S.settings.num==='UNI'?'selected':''}>Universal (1–32)</option></select></label></div></div>
+  <h3>Clinics</h3><p class="muted" style="margin:0 0 6px">Clinics appear in the drop-down on each patient and in the patient list filter.</p><div id="clist">${clinicChips()}</div><div class="row" style="margin-top:6px"><input type="text" id="newclinic" placeholder="Add a clinic…" style="max-width:240px"><button class="btn" data-act="clinic-add">Add</button></div>
+  <h3>Patient tags</h3><p class="muted" style="margin:0 0 6px">Tags (e.g. procedures or topics) can be ticked on each patient, several at once, and used to filter the patient list.</p><div id="tlist">${tagSetChips()}</div><div class="row" style="margin-top:6px"><input type="text" id="newtag" placeholder="Add a tag…" style="max-width:240px"><button class="btn" data-act="tag-add">Add</button></div>
+  <h3>Offline file</h3><p class="muted" style="margin:0 0 8px">One .html file that contains the app and all your data. Copy it to another computer and open it in Chrome, Edge or Firefox — no internet or server needed. Edit there, then export again to carry changes back. (PDF export needs internet the first time it is used.)</p><div class="row"><button class="btn pri" data-act="exporthtml">Export offline .html</button>${document.getElementById('pp-embed')?'<button class="btn" data-act="loademb">Load data stored in this file</button>':''}</div>
+  <h3>Backup</h3><p class="muted" style="margin:0 0 8px">${storage==='idb'?'Data is stored only in this browser on this device — not on a server. Export a backup regularly (it includes radiograph images).':'Storage is unavailable in this view; export a backup before closing.'}</p>
+  <div class="row"><button class="btn pri" data-act="export">Export backup</button><button class="btn" data-act="import">Import backup…</button><input type="file" id="bfile" accept=".json,application/json" hidden></div>
+  <h3>Danger zone</h3><button class="btn danger" data-act="wipe">Delete all data</button>
+  <div class="btns"><button class="btn pri" onclick="closeModal();render()">Done</button></div>`,true);
+  $('#bfile').onchange=e=>{if(e.target.files[0])importBackup(e.target.files[0]);e.target.value=''};
+}
+
+/* ============ events ============ */
+document.addEventListener('click',async e=>{
+  if(!e.target.closest('.ctx'))closeCtx();
+  if(SEL().length&&!e.target.closest('.slot,#adj,.ov,.ctx'))setSel([]);
+  const t=e.target.closest('[data-act]');
+  if(!t){ // slot click
+    const sl=e.target.closest('.slot');if(sl){const i=+sl.dataset.slot;if(!sl.querySelector('img')){ui.pickIdx=i;const f=$('#fup');if(f)f.click()}else if(e.shiftKey&&ui.anchor!=null){const m=curMount(P()),a=Math.min(ui.anchor,i),b=Math.max(ui.anchor,i),r=[];for(let k=a;k<=b;k++)if(m.slots[k])r.push(k);setSel((e.ctrlKey||e.metaKey)?[...new Set([...SEL(),...r])]:r)}else if(e.ctrlKey||e.metaKey){const c=SEL();ui.anchor=i;setSel(c.includes(i)?c.filter(x=>x!==i):[...c,i])}else{ui.anchor=i;setSel([i])}}return;
+  }
+  const a=t.dataset.act,p=P();
+  switch(a){
+    case 'home':view={page:'list',pid:null,tab:'info',q:view.q};render();break;
+    case 'ptag':{const p=P();if(!p)break;const n=t.dataset.t;p.tags=ptags(p);const i=p.tags.indexOf(n);if(i>=0)p.tags.splice(i,1);else p.tags.push(n);p.tags.sort((a,b)=>tagList().indexOf(a)-tagList().indexOf(b));save();t.classList.toggle('on',i<0);refreshHead();break}
+    case 'tag-new':{const p=P();if(p)newTagModal(p);break}
+    case 'ptagf':{const n=t.dataset.t,i=plv.tags.indexOf(n);if(i>=0)plv.tags.splice(i,1);else plv.tags.push(n);refreshList();break}
+    case 'ptagf-clear':{e.preventDefault();plv.tags=[];refreshList();break}
+    case 'tag-add':{const i=$('#newtag');if(i&&addTag(i.value,null)){i.value='';$('#tlist').innerHTML=tagSetChips()}break}
+    case 'tag-del':{e.preventDefault();const n=tagList()[+t.dataset.n];tagList().splice(+t.dataset.n,1);S.patients.forEach(q=>{if(q.tags)q.tags=q.tags.filter(x=>x!==n)});plv.tags=plv.tags.filter(x=>x!==n);save();$('#tlist').innerHTML=tagSetChips();break}
+    case 'clinic-add':{const i=$('#newclinic'),v=i&&i.value.trim();if(v){S.clinics=S.clinics||[];if(!S.clinics.includes(v))S.clinics.push(v);save();i.value='';$('#clist').innerHTML=clinicChips()}break}
+    case 'clinic-del':{e.preventDefault();S.clinics.splice(+t.dataset.n,1);save();$('#clist').innerHTML=clinicChips();break}
+    case 'psort':{const k=t.dataset.k;if(plv.sort===k)plv.dir*=-1;else{plv.sort=k;plv.dir=(k==='added'||k==='edited')?-1:1}refreshList();break}
+    case 'pstar-filter':plv.star=!plv.star;refreshList();break;
+    case 'pstar':{const q=S.patients.find(x=>x.id===t.dataset.id);if(q){q.star=!q.star;save();if(view.page==='list')refreshList();else refreshHead()}break}
+    case 'psel':{const id=t.dataset.id;plv.sel=plv.sel.includes(id)?plv.sel.filter(x=>x!==id):[...plv.sel,id];refreshList();break}
+    case 'psel-all':{const ids=plVisible().map(x=>x.id);plv.sel=ids.every(i=>plv.sel.includes(i))?plv.sel.filter(i=>!ids.includes(i)):[...new Set([...plv.sel,...ids])];refreshList();break}
+    case 'pbulk-clear':plv.sel=[];refreshList();break;
+    case 'pbulk-star':case 'pbulk-unstar':S.patients.forEach(x=>{if(plv.sel.includes(x.id))x.star=a==='pbulk-star'});save();refreshList();break;
+    case 'pbulk-html':exportHtml(plv.sel.slice());break;
+    case 'pbulk-del':{const ids=plv.sel.slice(),n=ids.length;if(!n)break;
+      if(await ask('Delete '+n+' patient'+(n>1?'s':'')+' and all their charts, plans and images? This cannot be undone. (Tip: export a .html or backup first.)','Delete '+n)){
+        for(const x of S.patients.filter(x=>ids.includes(x.id)))for(const im of x.images){await DB.del('img',im.id);delete imgMem[im.id]}
+        S.patients=S.patients.filter(x=>!ids.includes(x.id));plv.sel=[];save();histInit();refreshList();toast('Deleted '+n+' patient'+(n>1?'s':''))}break}
+    case 'new-patient':{const np=newPatient();save();view={page:'patient',pid:np.id,tab:'info',q:''};ui={chartId:null,mountId:null,selImg:null};render();const n=$('[data-f=name]');if(n)n.focus();break}
+    case 'open':{const op=S.patients.find(x=>x.id===t.dataset.id),lv=op&&op.lastView,ok=lv&&op.mounts.some(x=>x.id===lv.mount);view={page:'patient',pid:t.dataset.id,tab:ok?lv.tab:'info',q:view.q};ui={chartId:null,mountId:ok?lv.mount:null,selImg:null};render();break}
+    case 'tab':view.tab=t.dataset.tab;$$('.tab').forEach(x=>x.classList.toggle('on',x===t));renderTab();break;
+    case 'settings':settingsModal();break;
+    case 'export':exportAll();break;
+    case 'exporthtml':exportHtmlDialog();break;
+    case 'loademb':{closeModal();if(await ask('Replace the data in this browser with the data stored in this file?','Replace')){await loadEmbedded('replace');view={page:'list',pid:null,tab:'info',q:''};render();setSaved('Loaded')}break}
+    case 'import':$('#bfile').click();break;
+    case 'wipe':if(await ask('Permanently delete ALL patients, charts and images from this browser?','Delete everything')){await DB.clear();for(const k in imgMem)delete imgMem[k];S={v:1,patients:[],settings:S.settings,nextHN:1};await DB.set('kv','state',S);histInit();view={page:'list',pid:null,tab:'info',q:''};closeModal();render()}break;
+    case 'del-patient':if(await ask('Delete '+pname(p)+' and all their charts, plans and films?')){for(const im of p.images){await DB.del('img',im.id);delete imgMem[im.id]}S.patients=S.patients.filter(x=>x!==p);save();histInit();view={page:'list',pid:null,tab:'info',q:''};render()}break;
+    case 'pdf':exportPdf();break;
+    case 'img':imageModal();break;
+    /* perio */
+    case 'new-chart':{const last=p.charts[p.charts.length-1];const c=newChart(last);p.charts.push(c);sortCharts(p);ui.chartId=c.id;save();renderTab();break}
+    case 'del-chart':{const c=curChart(p);if(c&&await ask('Delete the exam of '+c.date+'?')){p.charts=p.charts.filter(x=>x!==c);ui.chartId=null;save();renderTab()}break}
+    case 'tooth':{const c=curChart(p),f=+t.dataset.t,tt=c.t[f];if(!tt.x&&!tt.imp){tt.x=1}else if(tt.x){tt.x=0;tt.imp=1}else{tt.imp=0}save();const sc=$('#archU').scrollLeft,sc2=$('#archL').scrollLeft;$('#archU').innerHTML=archHtml(c,'U');$('#archL').innerHTML=archHtml(c,'L');$('#archU').scrollLeft=sc;$('#archL').scrollLeft=sc2;$('#csum').innerHTML=summaryHtml(p,c);break}
+    case 'tg':{const c=curChart(p),f=+t.dataset.t,s=t.dataset.s,k=t.dataset.k,i=+t.dataset.i;const arr=c.t[f][s][k];arr[i]=arr[i]?0:1;t.classList.remove('bop','pl');if(arr[i])t.classList.add(k);$('#csum').innerHTML=summaryHtml(p,c);save();break}
+    /* plan */
+    case 'add-item':p.plan.push({id:uid(),tooth:'',proc:'',phase:+t.dataset.phase,status:'planned',fee:'',note:''});save();renderTab();setTimeout(()=>{const r=$$('tr[data-id]').filter(r=>r.dataset.id===p.plan[p.plan.length-1].id)[0];if(r)$('[data-pi=tooth]',r).focus()},0);break;
+    case 'del-item':p.plan=p.plan.filter(i=>i.id!==t.dataset.id);save();renderTab();break;
+    case 'suggest':{const n=suggestPlan(p);save();renderTab();if(!n)modal(`<p style="margin-top:0">${p.charts.length?'Nothing new to add — suggestions already exist or no sites with PD ≥4 mm.':'Record a periodontal exam first.'}</p><div class="btns"><button class="btn pri" onclick="closeModal()">OK</button></div>`);break}
+    /* xray */
+    case 'upload':ui.pickIdx=-1;$('#fup').click();break;
+    case 'new-mount':newMountModal();break;
+    case 'del-mount':{const m=curMount(p);if(m&&await ask('Delete this mount? (Films stay in the library.)')){p.mounts=p.mounts.filter(x=>x!==m);pruneImages(p);ui.mountId=null;save();renderTab()}break}
+    case 'fs':setFull(!ui.full);break;
+    case 'bar':barHidden=!barHidden;try{localStorage.setItem('pp-bar',barHidden?'1':'0')}catch(e){}applyBar();break;
+    case 'tpl':{const p=P();if(p)changeTemplate(p,t.dataset.v);break}
+    case 'paste-btn':pasteBtn();break
+    case 'gphotos':googlePhotosHelp();break
+    case 'a-copy':copyFilms();break
+    case 'a-crop':{const p=P(),m=p&&curMount(p),ids=m?selFilms(m):[];if(ids.length===1)openCrop(ids[0]);break}
+    case 'crop-open':{const q=+t.dataset.i;openCrop(q);break}
+    case 'tag-new-list':newTagModal(null);break
+    case 'undo':undo();break
+    case 'redo':redo();break
+    case 'zoom-reset':zoomReset();break
+    case 'tpl-design':openDesigner(!!t.dataset.nm);break
+    case 'm-prev':stepMount(-1);break;
+    case 'm-next':stepMount(1);break;
+    case 'a-rot':case 'a-flip':case 'a-flipv':case 'a-reset':case 'a-view':case 'a-clear':{const m=curMount(p),ids=m?selFilms(m):[];if(!ids.length)break;
+      if(a==='a-view'){if(ids.length===1)openViewer(ids[0]);break}
+      if(a==='a-rot')ids.forEach(i=>{const s=m.slots[i];s.rot=((s.rot||0)+90)%360});
+      else if(a==='a-flip'){const nf=m.slots[ids[0]].flip?0:1;ids.forEach(i=>{m.slots[i].flip=nf})}
+      else if(a==='a-flipv'){const nf=m.slots[ids[0]].flipv?0:1;ids.forEach(i=>{m.slots[i].flipv=nf})}
+      else if(a==='a-reset')ids.forEach(i=>{const s=m.slots[i];s.rot=0;s.flip=0;s.flipv=0;s.br=100;s.ct=100;s.inv=0});
+      else{ids.forEach(i=>{delete m.slots[i]});pruneImages(p);ui.sel=[]}
+      save();refreshMount();break}
+  }
+});
+document.addEventListener('dblclick',e=>{const sl=e.target.closest('.slot');if(sl&&!e.target.closest('.slab')){const m=curMount(P());if(m&&m.slots[sl.dataset.slot])openViewer(+sl.dataset.slot)}});
+document.addEventListener('input',e=>{
+  const el=e.target,p=P();
+  if(el.id==='q'){view.q=el.value;refreshList();return}
+  if(el.id==='pclinic'){plv.clinic=el.value;refreshList();return}
+  if(el.dataset.f==='clinic'&&el.value==='__add'){addClinicModal(p);return}
+  if(el.classList.contains('n')){onSiteInput(el);return}
+  if(el.dataset.set){S.settings[el.dataset.set]=el.value;save();return}
+  if(el.dataset.adj){adjInput(el);return}
+  if(!p)return;
+  if(el.dataset.f){p[el.dataset.f]=el.value;save();if(['name','hn','dob','phone','allergies','sex','smoke'].includes(el.dataset.f))refreshHead()}
+  else if(el.dataset.cf){const c=curChart(p);c[el.dataset.cf]=el.value;if(el.dataset.cf==='date'&&el.value){sortCharts(p);save();const s=$('#chsel');if(s){s.innerHTML=p.charts.map(x=>`<option value="${x.id}" ${x.id===c.id?'selected':''}>${esc(x.date)}</option>`).join('');$('#csum').innerHTML=summaryHtml(p,c)}}else save()}
+  else if(el.dataset.dx){const c=curChart(p);c.dx[el.dataset.dx]=el.value;save()}
+  else if(el.dataset.pi){const it=p.plan.find(i=>i.id===el.closest('tr').dataset.id),k=el.dataset.pi;if(!it)return;it[k]=k==='phase'?+el.value:el.value;save();if(k==='fee')$('#ptot').innerHTML=planTotals(p)}
+  else if(el.dataset.mf){const m=curMount(p);m[el.dataset.mf]=el.value;save()}
+  else if(el.dataset.lab!=null){const m=curMount(p);m.labels=m.labels||{};m.labels[el.dataset.lab]=el.value;save()}
+});
+document.addEventListener('change',async e=>{
+  const el=e.target,p=P();
+  if(el.id==='fup'){const fl=[...el.files];el.value='';await dropFiles(fl,ui.pickIdx==null?-1:ui.pickIdx);return}
+  if(el.dataset.set==='num'||el.dataset.set==='cur'){return}
+  if(!p)return;
+  if(el.dataset.mtpl!=null){await changeTemplate(p,el.value);return}
+  if(el.dataset.mgrid){await changeGrid(p,el.dataset.mgrid,+el.value);return}
+  if(el.dataset.cell!==undefined){const m=curMount(p);if(m){m.cell=el.value;save();rerender()}return}
+  if(el.dataset.mshow){const m=curMount(p);if(m){if(el.dataset.mshow==='stitch'){m.stitch=el.checked;save();rerender()}else if(el.dataset.mshow==='blank'){m.hideBlank=!el.checked;save();refreshMount()}else{m[el.dataset.mshow==='labels'?'showLabels':'showDates']=el.checked;save();refreshMount()}}return}
+  if(el.dataset.med){p.med[el.dataset.med]=el.checked;save();refreshHead()}
+  else if(el.dataset.tm){const c=curChart(p);c.t[el.dataset.t][el.dataset.tm]=el.value===''?'':+el.value;save()}
+  else if(el.dataset.act==='pick-chart'){ui.chartId=el.value;renderTab()}
+  else if(el.dataset.act==='pick-mount'){ui.mountId=el.value;rerender()}
+  else if(el.dataset.pi==='phase'||el.dataset.pi==='status'){renderTab()}
+  else if(el.dataset.mf==='date'||el.dataset.mf==='name'){rerender()}
+});
+document.addEventListener('keydown',e=>{
+  if($('#viewer')&&(e.key==='ArrowLeft'||e.key==='ArrowRight')&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!/^(text|number|date)$/.test(e.target.type||'')){e.preventDefault();stepViewer(e.key==='ArrowLeft'?-1:1);return}
+  if(e.key==='Escape'){if($('.ctx')){closeCtx();return}if($('#viewer'))closeViewer();else if($('.ov'))closeModal();else if(ui.full)setFull(false);return}
+  if((ui.full||(view.page==='patient'&&isMountTab()&&$('#mount')))&&!$('.ov')&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&(e.key==='ArrowLeft'||e.key==='ArrowRight')){const tg=e.target,tag=tg.tagName,ty=tg.type||'';if(!(tag==='SELECT'||tag==='TEXTAREA'||(tag==='INPUT'&&(/^(text|number|date|search|email|tel)$/.test(ty)||(ty==='range'&&!ui.full))))){e.preventDefault();stepMount(e.key==='ArrowLeft'?-1:1);return}}
+  const el=e.target;
+  if(el.classList&&el.classList.contains('n')){
+    if(e.key==='ArrowRight'||e.key==='Enter'){e.preventDefault();nextInput(el,1)}
+    else if(e.key==='ArrowLeft'){e.preventDefault();nextInput(el,-1)}
+  }
+});
+/* drag & drop */
+document.addEventListener('dragstart',e=>{
+  const th=e.target.closest&&e.target.closest('.thumb');if(th){e.dataTransfer.setData('text/plain','lib:'+th.dataset.id);e.dataTransfer.effectAllowed='copy';return}
+  const im=e.target.closest&&e.target.closest('[data-dragslot]');if(im){const di=+im.dataset.dragslot;if(!SEL().includes(di))setSel([di]);e.dataTransfer.setData('text/plain','slot:'+im.dataset.dragslot);e.dataTransfer.effectAllowed='move'}
+});
+document.addEventListener('dragover',e=>{
+  const sl=e.target.closest&&e.target.closest('.slot'),lib=e.target.closest&&e.target.closest('[data-drop=lib]'),mnt=e.target.closest&&e.target.closest('#mount');
+  if(sl||lib||mnt){e.preventDefault();$$('.slot.over').forEach(x=>x.classList.remove('over'));if(sl)sl.classList.add('over');if(lib)lib.classList.add('over')}
+});
+document.addEventListener('dragleave',e=>{const sl=e.target.closest&&e.target.closest('.slot');if(sl)sl.classList.remove('over');const lib=e.target.closest&&e.target.closest('[data-drop=lib]');if(lib&&!lib.contains(e.relatedTarget))lib.classList.remove('over')});
+document.addEventListener('drop',e=>{
+  $$('.over').forEach(x=>x.classList.remove('over'));
+  const sl=e.target.closest&&e.target.closest('.slot'),lib=e.target.closest&&e.target.closest('[data-drop=lib]');
+  if(lib&&e.dataTransfer.files&&e.dataTransfer.files.length){e.preventDefault();importFiles([...e.dataTransfer.files]);return}
+  const mnt=e.target.closest&&e.target.closest('#mount'),files=e.dataTransfer.files&&e.dataTransfer.files.length?[...e.dataTransfer.files]:null;
+  if(!sl&&mnt&&files){e.preventDefault();dropFiles(files,-1);return}
+  if((sl||mnt)&&!files&&!/^(lib|slot):/.test(e.dataTransfer.getData('text/plain')||'')){const urls=urlsFrom(e.dataTransfer),ti=sl?+sl.dataset.slot:-1;if(urls.length){e.preventDefault();fetchImages(urls).then(f=>{if(f.length)dropFiles(f,ti);else toast('Couldn\'t read that link. Use Copy image, or download it and use ＋ Add')});return}}
+  if(!sl)return;e.preventDefault();
+  const d=e.dataTransfer.getData('text/plain'),idx=+sl.dataset.slot,m=curMount(P());if(!m)return;
+  if(d.startsWith('lib:'))assign(idx,d.slice(4));
+  else if(d.startsWith('slot:')){moveFilms(m,+d.slice(5),idx)}
+  else if(files){dropFiles(files,idx)}
+});
+
+/* double-click the mount name or date to edit it in place */
+document.addEventListener('dblclick',e=>{
+  const t=e.target.closest&&e.target.closest('[data-edit]');if(!t||!t.closest('#xbar'))return;
+  const p=P(),m=p&&curMount(p);if(!m)return;const k=t.dataset.edit;
+  const inp=document.createElement('input');inp.type=k==='date'?'date':'text';inp.dataset.mf=k;inp.value=m[k]||'';
+  if(k==='name'){inp.placeholder=TPL[m.tpl];inp.style.width=Math.max(140,t.offsetWidth+30)+'px'}
+  inp.className='inl';t.replaceWith(inp);inp.focus();try{inp.select()}catch(_){}
+  const orig=m[k];let done=false;const end=()=>{if(done)return;done=true;rerender()};
+  inp.addEventListener('keydown',ev=>{ev.stopPropagation();if(ev.key==='Enter'){ev.preventDefault();inp.blur()}else if(ev.key==='Escape'){ev.preventDefault();done=true;m[k]=orig;inp.value=orig||'';save();rerender()}});
+  inp.addEventListener('blur',()=>setTimeout(end,0));
+});
+
+/* ============ init ============ */
+(async function(){
+  const ok=await DB.open();
+  if(ok){storage='idb';const s=await DB.get('kv','state');if(s&&s.patients){S=s;S.settings=Object.assign({clinic:'',cur:'฿',num:'FDI'},S.settings||{});S.clinics=S.clinics||[];S.patients.forEach(p=>{p.charts=p.charts||[];p.plan=p.plan||[];p.images=p.images||[];p.mounts=p.mounts||[];p.med=p.med||{}})}}
+  const em=document.getElementById('pp-embed');
+  if(em&&ok){let j=null;try{j=JSON.parse(em.textContent)}catch(e){}
+    if(j&&j.state&&await DB.get('kv','embedSeen')!==(j.exported||'x')){
+      if(!S.patients.length){await loadEmbedded('replace')}
+      else{const n=j.state.patients.length;render();const c=await new Promise(res=>{const d=modal(`<h2>This file contains saved data</h2><p style="margin-top:0">It holds ${n} patient${n===1?'':'s'} (saved ${esc((j.exported||'').slice(0,10))}). This browser already has data. What would you like to do?</p><div class="btns"><button class="btn" data-x="s">Keep this browser's data</button><button class="btn" data-x="m">Merge (add and update patients)</button><button class="btn danger" data-x="r">Replace with file data</button></div>`);d.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b)return;closeModal();res(b.dataset.x)})});
+        if(c==='m')await loadEmbedded('merge');else if(c==='r')await loadEmbedded('replace');else await DB.set('kv','embedSeen',j.exported||'x')}}}
+  histInit();if(ok)gcImages();
+  render();
+})();
+</script>
+</body>
+</html>
