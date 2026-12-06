@@ -123,8 +123,10 @@ table.pl input,table.pl select{padding:4px 6px}
 .mrow{display:grid;gap:8px;margin:0 auto;align-items:start}
 .slot,.slot img{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 @media (pointer:coarse){.ctx button{padding:13px 12px}}
+#cropper,#cropper .vbar,#cropper .cbar,#cropper label,#cropper span{color:#f2f8fa!important}#cropper .vbar b{font-size:16px;color:#fff!important}#cropper .vbar .muted,#cropper #cinfo{color:#c9dde3!important;font-size:13px!important}#cropper .cbar,#cropper .vbar{font-size:14px;background:#0b1316;margin:0;padding:6px 12px}#cropper .hd{position:absolute;width:26px;height:26px;pointer-events:auto;touch-action:none;margin:-13px 0 0 -13px;z-index:3}#cropper .hd::after{content:'';position:absolute;left:50%;top:50%;width:12px;height:12px;margin:-6px 0 0 -6px;background:#fff;border:2px solid #0f766e;border-radius:3px;box-sizing:border-box}#cropper .hd-n,#cropper .hd-s{cursor:ns-resize}#cropper .hd-e,#cropper .hd-w{cursor:ew-resize}#cropper .hd-nw,#cropper .hd-se{cursor:nwse-resize}#cropper .hd-ne,#cropper .hd-sw{cursor:nesw-resize}#cropper .hd-nw{left:0;top:0}#cropper .hd-n{left:50%;top:0}#cropper .hd-ne{left:100%;top:0}#cropper .hd-e{left:100%;top:50%}#cropper .hd-se{left:100%;top:100%}#cropper .hd-s{left:50%;top:100%}#cropper .hd-sw{left:0;top:100%}#cropper .hd-w{left:0;top:50%}.kbtip{position:fixed;z-index:9999;display:flex;gap:8px;align-items:center;background:#10181c;color:#fff;border:1px solid #3a4d56;border-radius:8px;padding:5px 8px;font-size:12.5px;box-shadow:0 4px 14px rgba(0,0,0,.35);pointer-events:none;white-space:nowrap}.kbtip kbd{font:600 12px/1 ui-monospace,Menlo,Consolas,monospace;background:#26363d;border:1px solid #5a7580;border-bottom-width:2px;border-radius:5px;padding:3px 6px;color:#5eead4}#cropper .cc{gap:6px;border-top:1px solid #1d2b31}#cropper .cl{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:#8fb0b9!important;margin-right:2px}#cropper .btn.ib{padding:3px 9px;min-height:30px}#cropper input[type=number]{height:30px}#cropper input[type=range]{accent-color:#14b8a6}#cropper .btn{background:#26363d;color:#fff!important;border:1px solid #5a7580}#cropper .btn:hover{background:#31444d}#cropper .btn.on{background:#0f9488;border-color:#5eead4;color:#fff!important}#cropper .btn.pri{background:#14b8a6;border-color:#14b8a6;color:#04201d!important;font-weight:600}#cropper input[type=number]{background:#10181c;color:#fff;border:1px solid #5a7580;border-radius:6px;padding:4px 6px}
 .cbar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:8px 14px;color:#cfe3e8;font-size:13px}.cbar .btn.on{background:#0f766e;color:#fff}.cstage{flex:1;display:flex;align-items:center;justify-content:center;min-height:0;padding:6px}
 .cwrap .fb img{position:absolute;left:50%;top:50%;object-fit:contain;transform-origin:center}
+.cstage2{position:relative;flex:1;min-height:0;overflow:hidden;touch-action:none;user-select:none;cursor:grab}.cstage2 img{position:absolute;max-width:none;max-height:none;pointer-events:none;transform-origin:center}.cfix{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border:2px solid #fff;box-shadow:0 0 0 9999px rgba(0,0,0,.62);pointer-events:none}.cfix::before,.cfix::after{content:"";position:absolute;pointer-events:none;border:0 solid rgba(255,255,255,.4)}.cfix::before{left:33.3%;right:33.3%;top:0;bottom:0;border-left-width:1px;border-right-width:1px}.cfix::after{top:33.3%;bottom:33.3%;left:0;right:0;border-top-width:1px;border-bottom-width:1px}
 .cwrap{position:relative;overflow:hidden;touch-action:none;user-select:none}.crop{position:absolute;border:2px solid #fff;box-shadow:0 0 0 9999px rgba(0,0,0,.6);cursor:move}
 .crop::before,.crop::after{content:"";position:absolute;pointer-events:none;border:0 solid rgba(255,255,255,.45)}.crop::before{left:33.3%;right:33.3%;top:0;bottom:0;border-left-width:1px;border-right-width:1px}.crop::after{top:33.3%;bottom:33.3%;left:0;right:0;border-top-width:1px;border-bottom-width:1px}
 .crop i{position:absolute;width:16px;height:16px;background:#2dd4bf;border:1px solid #063;border-radius:3px}
@@ -353,6 +355,60 @@ return{
 };
 })();
 
+/* ============ manage clinics and tags: rename (on every patient), merge, delete ============ */
+function mgItems(kind){
+  if(kind==='tag')return tagList().slice();
+  return [...new Set([...(S.clinics||[]),...S.patients.map(p=>p.clinic).filter(Boolean)])].sort((a,b)=>a.localeCompare(b));
+}
+const mgCount=(kind,n)=>S.patients.filter(p=>kind==='tag'?ptags(p).includes(n):p.clinic===n).length;
+function mgRename(kind,old,nv){
+  const target=mgItems(kind).find(x=>x!==old&&x.toLowerCase()===nv.toLowerCase())||nv;
+  if(kind==='tag'){
+    const l=tagList(),i=l.indexOf(old);
+    if(l.includes(target)){if(i>=0)l.splice(i,1)}else if(i>=0)l[i]=target;else l.push(target);
+    S.patients.forEach(p=>{if(p.tags&&p.tags.includes(old))p.tags=[...new Set(p.tags.map(t=>t===old?target:t))].sort((a,b)=>l.indexOf(a)-l.indexOf(b))});
+    plv.tags=plv.tags.map(t=>t===old?target:t).filter((t,i,a)=>a.indexOf(t)===i);
+  }else{
+    S.clinics=S.clinics||[];const i=S.clinics.indexOf(old);
+    if(S.clinics.includes(target)){if(i>=0)S.clinics.splice(i,1)}else if(i>=0)S.clinics[i]=target;else S.clinics.push(target);
+    S.patients.forEach(p=>{if(p.clinic===old)p.clinic=target});
+    if(plv.clinic===old)plv.clinic=target;
+  }
+  save();
+}
+function mgDelete(kind,n){
+  if(kind==='tag'){const l=tagList(),i=l.indexOf(n);if(i>=0)l.splice(i,1);S.patients.forEach(p=>{if(p.tags)p.tags=p.tags.filter(x=>x!==n)});plv.tags=plv.tags.filter(x=>x!==n)}
+  else{S.clinics=(S.clinics||[]).filter(x=>x!==n);S.patients.forEach(p=>{if(p.clinic===n)p.clinic=''});if(plv.clinic===n)plv.clinic=''}
+  save();
+}
+function mgAdd(kind,v){
+  v=(v||'').trim();if(!v)return false;
+  if(kind==='tag'){const l=tagList();if(!l.some(t=>t.toLowerCase()===v.toLowerCase()))l.push(v)}
+  else{S.clinics=S.clinics||[];if(!mgItems('clinic').some(c=>c.toLowerCase()===v.toLowerCase()))S.clinics.push(v)}
+  save();return true;
+}
+function manageModal(kind,from){
+  const T=kind==='tag'?'tag':'clinic';
+  const rows=()=>{const l=mgItems(kind);return l.length?l.map((n,i)=>{const c=mgCount(kind,n);return `<div class="row" style="margin:4px 0;flex-wrap:nowrap"><input type="text" data-mg="${i}" data-old="${esc(n)}" value="${esc(n)}" maxlength="80" style="flex:1;min-width:0"><span class="muted" style="white-space:nowrap;font-size:12px;min-width:74px;text-align:right">${c} patient${c===1?'':'s'}</span><button class="btn danger" data-mgdel="${i}" title="Delete this ${T}">Delete</button></div>`}).join(''):`<p class="muted">No ${T}s yet.</p>`};
+  const d=modal(`<h2>Manage ${T}s</h2><p class="muted" style="margin-top:0">Edit a name and press Enter to rename it for every patient. Rename to an existing name to merge the two. Deleting ${kind==='tag'?'removes the tag from every patient':'clears the clinic on its patients'}.</p><div id="mglist" style="max-height:340px;overflow:auto">${rows()}</div><div class="row" style="margin-top:8px"><input type="text" id="mg-new" placeholder="Add a ${T}…" maxlength="80" style="flex:1"><button class="btn" data-mgadd="1">Add</button></div><div class="btns"><button class="btn pri" data-mgdone="1">Done</button></div>`);
+  const redraw=()=>{$('#mglist',d).innerHTML=rows()};
+  const iv=setInterval(()=>{if(!d.isConnected){clearInterval(iv);render()}},300);
+  d.addEventListener('keydown',e=>{if(e.key!=='Enter')return;const t=e.target;if(t.id==='mg-new'){e.preventDefault();if(mgAdd(kind,t.value)){t.value='';redraw()}}else if(t.dataset&&t.dataset.mg!=null){e.preventDefault();t.blur()}});
+  d.addEventListener('change',e=>{const i=e.target.closest('[data-mg]');if(!i)return;
+    const old=i.dataset.old,nv=i.value.trim();if(!nv||nv===old){i.value=old;return}
+    const same=mgItems(kind).find(x=>x!==old&&x.toLowerCase()===nv.toLowerCase());
+    if(same){clearInterval(iv);ask('"'+same+'" already exists. Merge "'+old+'" into it?','Merge').then(ok=>{if(ok)mgRename(kind,old,nv);manageModal(kind,from)});return}
+    mgRename(kind,old,nv);redraw();
+  });
+  d.addEventListener('click',e=>{
+    const del=e.target.closest('[data-mgdel]');
+    if(del){const n=mgItems(kind)[+del.dataset.mgdel],c=mgCount(kind,n);
+      clearInterval(iv);ask('Delete the '+T+' "'+n+'"?'+(c?' It will be '+(kind==='tag'?'removed from':'cleared on')+' '+c+' patient'+(c===1?'':'s')+'.':''),'Delete').then(ok=>{if(ok)mgDelete(kind,n);manageModal(kind,from)});return}
+    if(e.target.closest('[data-mgadd]')){const t=$('#mg-new',d);if(mgAdd(kind,t.value)){t.value='';redraw()}return}
+    if(e.target.closest('[data-mgdone]')){clearInterval(iv);closeModal();if(from==='settings')settingsModal();else render()}
+  });
+}
+
 /* ============ undo / redo: snapshots of the whole data state (images stay in the browser store, so removed pictures can be brought back) ============ */
 const hist={u:[],r:[],last:null,t:0};
 function updUndo(){$$('[data-act=undo]').forEach(b=>b.disabled=!hist.u.length);$$('[data-act=redo]').forEach(b=>b.disabled=!hist.r.length)}
@@ -390,6 +446,10 @@ let clip=null;
 async function filmBlob(s){
   const u=await getImg(s.img);if(!u)return null;
   const im=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=u});
+  {const a=+s.ang||0,o=cropOri(s);if(a&&o){const r=rotOf(s),sw=r%180!==0,Wn=im.naturalWidth,Hn=im.naturalHeight,Wo=sw?Hn:Wn,Ho=sw?Wn:Hn,c=document.createElement('canvas');c.width=Math.round(o[2]*Wo);c.height=Math.round(o[3]*Ho);const x=c.getContext('2d');
+    x.translate(c.width/2,c.height/2);x.rotate(a*Math.PI/180);x.translate((.5-(o[0]+o[2]/2))*Wo,(.5-(o[1]+o[3]/2))*Ho);x.scale(s.flip?-1:1,s.flipv?-1:1);x.rotate(r*Math.PI/180);
+    try{x.filter=`brightness(${s.br||100}%) contrast(${s.ct||100}%) invert(${s.inv?1:0})`}catch(e){}
+    x.drawImage(im,-Wn/2,-Hn/2);return new Promise(res=>c.toBlob(res,'image/png'))}}
   const r=((s.rot||0)%360+360)%360,sw=r%180!==0,cr=cropRect(s)||{x:0,y:0,w:1,h:1},nw=Math.round(cr.w*im.naturalWidth),nh=Math.round(cr.h*im.naturalHeight),c=document.createElement('canvas');
   c.width=sw?nh:nw;c.height=sw?nw:nh;const x=c.getContext('2d');
   x.translate(c.width/2,c.height/2);x.scale(s.flip?-1:1,s.flipv?-1:1);x.rotate(r*Math.PI/180);
@@ -525,7 +585,7 @@ const tagList=()=>S.tags||(S.tags=DEF_TAGS.slice());
 const ptags=p=>p.tags||[];
 const tagChips=p=>ptags(p).map(t=>`<span class="chip t">${esc(t)}</span>`).join('');
 function tagBox(p){return tagList().map(t=>`<span class="tg ${ptags(p).includes(t)?'on':''}" data-act="ptag" data-t="${esc(t)}">${esc(t)}</span>`).join('')+`<span class="tg add" data-act="tag-new">＋ New tag</span>`}
-function tagFilter(){const l=tagList();return S.patients.length||l.length?`<div id="tagf" style="margin-top:8px"><span class="muted" style="font-size:12px;margin-right:6px">Tags:</span>${l.map(t=>`<span class="tg ${plv.tags.includes(t)?'on':''}" data-act="ptagf" data-t="${esc(t)}">${esc(t)}</span>`).join('')}<span class="tg add" data-act="tag-new-list">＋ New tag</span>${plv.tags.length?`<a href="#" data-act="ptagf-clear" style="font-size:12px;margin-left:4px">clear</a>`:''}</div>`:''}
+function tagFilter(){const l=tagList();return S.patients.length||l.length?`<div id="tagf" style="margin-top:8px"><span class="muted" style="font-size:12px;margin-right:6px">Tags:</span>${l.map(t=>`<span class="tg ${plv.tags.includes(t)?'on':''}" data-act="ptagf" data-t="${esc(t)}">${esc(t)}</span>`).join('')}<span class="tg add" data-act="tag-new-list">＋ New tag</span><span class="tg add" data-act="mg-tag-list" title="Rename or delete tags">⚙ Manage</span>${plv.tags.length?`<a href="#" data-act="ptagf-clear" style="font-size:12px;margin-left:4px">clear</a>`:''}</div>`:''}
 const tsOf=p=>p.cts||Date.parse(p.created)||0,edOf=p=>p.updated||tsOf(p);
 const dOf=t=>t?isoDate(new Date(t)):'';
 function plVisible(){
@@ -547,10 +607,36 @@ function listCards(){
   if(!S.patients.length)return `<div class="empty card">No patients yet.<br><button class="btn pri" data-act="new-patient">Add the first patient</button></div>`;
   const n=plv.sel.length,allSel=ps.length&&ps.every(p=>plv.sel.includes(p.id));
   const th=(k,t,cls='')=>`<th class="srt ${cls}" data-act="psort" data-k="${k}">${t}${plv.sort===k?(plv.dir>0?' ▲':' ▼'):''}</th>`;
-  const bulk=n?`<div class="bulk"><b>${n} selected</b><button class="btn" data-act="pbulk-html">Export .html</button><button class="btn" data-act="pbulk-star">★ Star</button><button class="btn" data-act="pbulk-unstar">☆ Unstar</button><button class="btn danger" data-act="pbulk-del">Delete</button><span class="sp"></span><button class="btn" data-act="pbulk-clear">Clear selection</button></div>`:'';
+  const bulk=n?`<div class="bulk"><b>${n} selected</b><button class="btn pri" data-act="pbulk-tag">🏷 Tags…</button><button class="btn" data-act="pbulk-html">Export .html</button><button class="btn" data-act="pbulk-star">★ Star</button><button class="btn" data-act="pbulk-unstar">☆ Unstar</button><button class="btn danger" data-act="pbulk-del">Delete</button><span class="sp"></span><button class="btn" data-act="pbulk-clear">Clear selection</button></div>`:'';
   const rows=ps.map(p=>{const on=plv.sel.includes(p.id);
     return `<tr class="${on?'on':''}" data-act="open" data-id="${p.id}"><td class="ck" data-act="psel" data-id="${p.id}"><input type="checkbox" ${on?'checked':''} tabindex="-1"></td><td class="st" data-act="pstar" data-id="${p.id}"><span class="star ${p.star?'on':''}" title="${p.star?'Unstar':'Star'}">${p.star?'★':'☆'}</span></td><td><b>${esc(pname(p))}</b></td><td>${esc(p.hn||'')}</td><td>${esc(p.clinic||'')}</td><td class="muted" title="Date added: ${new Date(tsOf(p)).toLocaleString()}">${dOf(tsOf(p))}</td><td class="muted" title="Last updated: ${new Date(edOf(p)).toLocaleString()}">${dOf(edOf(p))}</td><td>${tagChips(p)}</td></tr>`}).join('');
   return `${bulk}<div class="card" style="padding:0;overflow:auto"><table class="ptbl"><thead><tr><th class="ck" data-act="psel-all"><input type="checkbox" ${allSel?'checked':''} tabindex="-1" title="Select all shown"></th><th class="st"></th>${th('name','Name')}${th('hn','HN')}${th('clinic','Clinic')}${th('added','Date added')}${th('edited','Last updated')}<th>Tags</th></tr></thead><tbody>${rows||`<tr><td colspan="8" class="empty">No match.</td></tr>`}</tbody></table></div><div class="muted" style="font-size:12px;margin-top:6px">${ps.length} of ${S.patients.length} patient${S.patients.length===1?'':'s'}</div>`;
+}
+/* ============ add / remove tags on all selected patients at once ============ */
+function bulkTagModal(){
+  const ids=plv.sel.slice(),ps=S.patients.filter(p=>ids.includes(p.id));if(!ps.length)return;
+  const st=t=>{const c=ps.filter(p=>ptags(p).includes(t)).length;return c===0?0:c===ps.length?2:1};
+  const init={};
+  const rowH=(t,i)=>{const s=init[t]!=null?init[t]:(init[t]=st(t));return `<label style="display:flex;gap:10px;align-items:center;padding:6px 4px;border-bottom:1px solid var(--bd)"><input type="checkbox" data-bt="${i}" data-s="${s}" ${s===2?'checked':''} style="width:20px;height:20px"><span style="flex:1">${esc(t)}</span><span class="muted" style="font-size:12px">${s===2?'all':s===1?'some':''}</span></label>`};
+  const rows=()=>tagList().map(rowH).join('')||'<p class="muted">No tags yet — add one below.</p>';
+  const d=modal(`<h2>Tags for ${ps.length} patient${ps.length===1?'':'s'}</h2><p class="muted" style="margin-top:0">Tick to add a tag to all of them, untick to remove it from all. A dash means only some of them have it.</p><div id="bt-list" style="max-height:320px;overflow:auto">${rows()}</div><div class="row" style="margin-top:8px"><input type="text" id="bt-new" placeholder="New tag…" maxlength="80" style="flex:1"><button class="btn" data-bt-add="1">Add</button></div><div class="btns"><button class="btn" data-x="0">Cancel</button><button class="btn pri" data-x="1">Apply</button></div>`);
+  const paint=()=>$$('[data-bt]',d).forEach(c=>{const s=+c.dataset.s;c.indeterminate=s===1})
+  paint();
+  const addNew=()=>{const t=$('#bt-new',d),v=t.value.trim();if(!v)return;const l=tagList(),ex=l.find(x=>x.toLowerCase()===v.toLowerCase());t.value='';
+    if(ex){const c=$$('[data-bt]',d).find(c=>l[+c.dataset.bt]===ex);if(c){c.checked=true;c.indeterminate=false;c.dataset.s=2;c.dataset.touched=1}return}
+    l.push(v);const i=l.length-1;init[v]=2;const lst=$('#bt-list',d);if(!lst.querySelector('[data-bt]'))lst.innerHTML='';lst.insertAdjacentHTML('beforeend',rowH(v,i));const c=lst.querySelector('[data-bt="'+i+'"]');c.dataset.touched=1;lst.scrollTop=lst.scrollHeight};
+  d.addEventListener('change',e=>{const c=e.target.closest('[data-bt]');if(!c)return;c.dataset.touched=1;c.dataset.s=c.checked?2:0;c.indeterminate=false});
+  d.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='bt-new'){e.preventDefault();addNew()}});
+  d.addEventListener('click',e=>{
+    if(e.target.closest('[data-bt-add]')){addNew();return}
+    const b=e.target.closest('[data-x]');if(!b)return;if(b.dataset.x==='0'){closeModal();return}
+    const l=tagList(),add=[],rem=[];
+    $$('[data-bt]',d).forEach(c=>{const t=l[+c.dataset.bt];if(c.dataset.touched||init[t]===2&&!c.checked){if(c.checked)add.push(t);else rem.push(t)}});
+    ps.forEach(p=>{const cur=new Set(ptags(p));add.forEach(t=>cur.add(t));rem.forEach(t=>cur.delete(t));
+      const nt=[...cur].sort((a,b)=>l.indexOf(a)-l.indexOf(b)),old=ptags(p);
+      if(nt.join('|')!==old.join('|')){p.tags=nt;p.updated=Date.now()}});
+    closeModal();save();refreshList();toast('Tags updated for '+ps.length+' patient'+(ps.length===1?'':'s'));
+  });
 }
 function refreshList(){const e=$('#plist');if(e)e.innerHTML=listCards();const tw=$('#tagfw');if(tw)tw.innerHTML=tagFilter();const b=$('#pstarf');if(b)b.classList.toggle('pri',plv.star)}
 
@@ -766,7 +852,8 @@ function cropFromOri(s,o){let[x,y,w,h]=o;if(s.flip)x=1-x-w;if(s.flipv)y=1-y-h;co
   return{x:+n[0].toFixed(5),y:+n[1].toFixed(5),w:+n[2].toFixed(5),h:+n[3].toFixed(5)}}
 const imgStyle=(s,k)=>{const r=rotOf(s),sw=r%180!==0,fw=k?k[0]*100:100,fh=k?k[1]*100:100,o=cropOri(s);let W=fw,H=fh,pos='';
   if(o){W=fw/o[2];H=fh/o[3];pos=`left:calc(50% + ${((.5-(o[0]+o[2]/2))*W).toFixed(4)}cqw);top:calc(50% + ${((.5-(o[1]+o[3]/2))*H).toFixed(4)}cqh);`}
-  const dw=W+'cqw',dh=H+'cqh';return `width:${sw?dh:dw};height:${sw?dw:dh};${pos}transform:translate(-50%,-50%) scale(${s.flip?-1:1},${s.flipv?-1:1}) rotate(${r}deg);filter:brightness(${s.br||100}%) contrast(${s.ct||100}%) invert(${s.inv?1:0})`};
+  const dw=W+'cqw',dh=H+'cqh',a=+s.ang||0;if(o&&a)return `width:${sw?dh:dw};height:${sw?dw:dh};left:50%;top:50%;transform:translate(-50%,-50%) rotate(${a}deg) translate(${((.5-(o[0]+o[2]/2))*W).toFixed(4)}cqw,${((.5-(o[1]+o[3]/2))*H).toFixed(4)}cqh) scale(${s.flip?-1:1},${s.flipv?-1:1}) rotate(${r}deg);filter:brightness(${s.br||100}%) contrast(${s.ct||100}%) invert(${s.inv?1:0})`;
+  return `width:${sw?dh:dw};height:${sw?dw:dh};${pos}transform:translate(-50%,-50%) scale(${s.flip?-1:1},${s.flipv?-1:1}) rotate(${r}deg);filter:brightness(${s.br||100}%) contrast(${s.ct||100}%) invert(${s.inv?1:0})`};
 function fsName(m){return `<b>${esc(m.name||TPL[m.tpl])}</b><span>${esc(m.date)}</span>`}
 function xrayTab(p){
   const m=curMount(p);
@@ -808,7 +895,7 @@ function tplIcon(k,m){
   return `<svg viewBox="0 0 ${W} ${H}" width="34" height="22">${s}</svg>`;
 }
 function mountBarHtml(p,m){
-  return `<select data-act="pick-mount" title="Jump to mount" style="max-width:104px">${mountsSorted(p).map(x=>`<option value="${x.id}" ${m&&x.id===m.id?'selected':''}>${esc(x.date)} – ${esc(x.name||TPL[x.tpl])}</option>`).join('')}</select>${tplBtns(m)}<label class="inv" title="Show dates on ${FW()}s"><input type="checkbox" data-mshow="dates" ${m.showDates!==false?'checked':''}> Dates</label><label class="inv" title="Show the empty frames"><input type="checkbox" data-mshow="blank" ${m.hideBlank?'':'checked'}> Blanks</label><label class="inv" title="Stitch the frames together: remove the gaps to maximise the picture area"><input type="checkbox" data-mshow="stitch" ${m.stitch?'checked':''}> Stitch</label><label class="inv" title="Show labels on ${FW()}s"><input type="checkbox" data-mshow="labels" ${m.showLabels!==false?'checked':''}> Labels</label>${mkind(m)==='photo'&&!freeT(m)?`<select data-cell title="Frame shape" style="max-width:64px"><option value="4/3" ${PAR(m)==='4/3'?'selected':''}>4 : 3</option><option value="1/1" ${PAR(m)==='1/1'?'selected':''}>1 : 1</option></select>`:''}<span class="sp"></span><button class="btn" data-act="undo" title="Undo (Ctrl+Z)" ${hist.u.length?'':'disabled'}>↶</button><button class="btn" data-act="redo" title="Redo (Ctrl+Shift+Z)" ${hist.r.length?'':'disabled'}>↷</button><button class="btn pri" data-act="new-mount" title="Create a new mount">+ New</button><button class="btn" data-act="upload" title="Add images">＋ Add</button><button class="btn" data-act="paste-btn" title="Paste an image from the clipboard (Ctrl+V)">Paste</button><button class="btn" data-act="gphotos" title="How to add pictures from Google Photos">Google Photos</button><button class="btn" data-act="pdf" title="Export PDF">PDF</button><button class="btn" data-act="img" title="Export image (PNG/JPEG)">Image</button><button class="btn danger" data-act="del-mount" title="Delete this mount">Delete</button>`;
+  return `<select data-act="pick-mount" title="Jump to mount" style="max-width:104px">${mountsSorted(p).map(x=>`<option value="${x.id}" ${m&&x.id===m.id?'selected':''}>${esc(x.date)} – ${esc(x.name||TPL[x.tpl])}</option>`).join('')}</select>${tplBtns(m)}<label class="inv" title="Show dates on ${FW()}s"><input type="checkbox" data-mshow="dates" ${m.showDates!==false?'checked':''}> Dates</label><label class="inv" title="Show the empty frames"><input type="checkbox" data-mshow="blank" ${m.hideBlank?'':'checked'}> Blanks</label><label class="inv" title="Stitch the frames together: remove the gaps to maximise the picture area"><input type="checkbox" data-mshow="stitch" ${m.stitch?'checked':''}> Stitch</label><label class="inv" title="Show labels on ${FW()}s"><input type="checkbox" data-mshow="labels" ${m.showLabels!==false?'checked':''}> Labels</label>${mkind(m)==='photo'&&!freeT(m)?`<select data-cell title="Frame shape" style="max-width:64px"><option value="4/3" ${PAR(m)==='4/3'?'selected':''}>4 : 3</option><option value="1/1" ${PAR(m)==='1/1'?'selected':''}>1 : 1</option></select>`:''}<span class="sp"></span><button class="btn" data-act="undo" title="Undo (Ctrl+Z)" ${hist.u.length?'':'disabled'}>↶</button><button class="btn" data-act="redo" title="Redo (Ctrl+Shift+Z)" ${hist.r.length?'':'disabled'}>↷</button><button class="btn pri" data-act="new-mount" title="Create a new mount">+ New</button><button class="btn" data-act="upload" title="Add images">＋ Add</button><button class="btn" data-act="paste-btn" title="Paste an image from the clipboard (Ctrl+V)">Paste</button><button class="btn" data-act="gphotos" title="How to add pictures from Google Photos">Google Photos</button><button class="btn" data-act="redate" title="Pick the original files to read the date taken from their metadata (matched by file name)">📅 Dates from files…</button><button class="btn" data-act="pdf" title="Export PDF">PDF</button><button class="btn" data-act="img" title="Export image (PNG/JPEG)">Image</button><button class="btn danger" data-act="del-mount" title="Delete this mount">Delete</button>`;
 }
 function tplBtns(m){
   return `<span class="tpls">${tplKeys().map(k=>[k,TPL[k]]).map(([k,nm])=>`<button class="tb ${m.tpl===k?'on':''}" data-act="tpl" data-v="${k}" title="${esc(nm)}">${tplIcon(k,m)}</button>`).join('')}<button class="tb" data-act="tpl-design" title="Design your own layout…" style="font-size:15px;line-height:1;padding:3px 7px">✎</button></span>${m.tpl==='custom'?`<span class="row" style="gap:4px;flex-wrap:nowrap"><input type="number" class="mini" min="1" max="10" data-mgrid="cols" value="${m.cols}" title="Columns"><span class="muted">×</span><input type="number" class="mini" min="1" max="8" data-mgrid="rows" value="${m.rows}" title="Rows"></span>`:''}`;
@@ -822,7 +909,7 @@ function adjHtml(p,m){
   <label class="sl" title="Brightness">☀<input type="range" min="30" max="250" data-adj="br" value="${s?(s.br||100):100}" ${d}></label>
   <label class="sl" title="Contrast"><i class="cti"></i><input type="range" min="30" max="300" data-adj="ct" value="${s?(s.ct||100):100}" ${d}></label>
   <label class="inv" title="Invert"><input type="checkbox" data-adj="inv" ${s&&s.inv?'checked':''} ${d}> Invert</label>
-  <button class="btn ib" data-act="a-reset" title="Reset adjustments" ${d}>Reset</button><button class="btn ib" data-act="a-crop" title="Crop / zoom this ${FW()}" ${n===1?'':'disabled'}>✂</button><button class="btn ib" data-act="a-copy" title="Copy image (Ctrl+C)" ${d}>⧉</button><button class="btn ib" data-act="a-view" title="Enlarge ${W}" ${n===1?'':'disabled'}>⤢</button><button class="btn ib danger" data-act="a-clear" title="Remove ${W} from mount" ${d}>✕</button><span class="sp"></span><button class="btn ib" data-act="fs" title="${ui.full?'Exit full screen':'Full screen'}">${ui.full?'✕ Exit':'⛶'}</button></div>`;
+  <button class="btn ib" data-act="a-reset" title="Reset adjustments" ${d}>Reset</button><button class="btn ib" data-act="a-date" title="Edit the date shown on this ${FW()}" ${d}>📅</button><button class="btn ib" data-act="a-crop" title="Crop / zoom this ${FW()}" ${n===1?'':'disabled'}>✂</button><button class="btn ib" data-act="a-copy" title="Copy image (Ctrl+C)" ${d}>⧉</button><button class="btn ib" data-act="a-view" title="Enlarge ${W}" ${n===1?'':'disabled'}>⤢</button><button class="btn ib danger" data-act="a-clear" title="Remove ${W} from mount" ${d}>✕</button><span class="sp"></span><button class="btn ib" data-act="fs" title="${ui.full?'Exit full screen':'Full screen'}">${ui.full?'✕ Exit':'⛶'}</button></div>`;
 }
 function xbarHtml(p,m){return `<div class="erow xr">${mountNav(p,m)}${mountBarHtml(p,m)}</div>`}
 function setSel(arr){ui.sel=arr;$$('.slot').forEach(x=>x.classList.toggle('sel',arr.includes(+x.dataset.slot)));const a=$('#adj'),p=P();if(a&&p)a.innerHTML=adjHtml(p,curMount(p))}
@@ -870,17 +957,27 @@ function labelModal(idx){
   t.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();done(t.value.trim())}});
   d.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b)return;done(b.dataset.x==='1'?t.value.trim():b.dataset.x==='c'?'':null)});
 }
+async function saveFilms(ids){
+  const p=P(),m=curMount(p);if(!m)return;let n=0;
+  for(const i of ids){const s=m.slots[i];if(!s)continue;
+    try{toast('Preparing image…');const b=await filmBlob(s);if(!b)continue;const im=p.images.find(o=>o.id===s.img),lab=slotLabelOf(m,i)||'';
+      const nm=safeName([p.hn||pname(p),lab,im&&im.date].filter(Boolean).join('-'))+(ids.length>1?'-'+(i+1):'');
+      if(await saveFile(`${nm}.png`,b))n++;if(ids.length>1)await new Promise(r=>setTimeout(r,500))}catch(e){}}
+  toast(n?'Saved '+n+' image'+(n>1?'s':'')+' (see your Downloads / Files)':'Could not save the image');
+}
 function openCtx(x,y,idx){
   const p=P(),m=curMount(p),ids=m?selFilms(m).slice().sort((a,b)=>a-b):[],n=ids.length;if(!n)return;
   const others=mountsSorted(p).filter(o=>o!==m),d=document.createElement('div');d.className='ctx';
   const grp=(k,t)=>`<div class="ch">${t} ${n} ${FW()}${n>1?'s':''} to…</div><button data-c="${k}:new">＋ New mount…</button>${others.map(o=>`<button data-c="${k}:${o.id}">${esc(o.date)} – ${esc(o.name||TPL[o.tpl])}</button>`).join('')}`;
-  d.innerHTML=`<button data-c="copyimg:">⧉ Copy image</button>${n===1?'<button data-c="crop:">✂ Crop / zoom…</button>':''}<button data-c="label:">✎ ${(m.slots[idx]&&m.slots[idx].label)?'Edit label…':'Add label…'}</button><div class="sep"></div>`+grp('cp','Copy')+'<div class="sep"></div>'+grp('mv','Move');
+  d.innerHTML=`<button data-c="copyimg:">⧉ Copy image</button><button data-c="saveimg:">💾 Save image${n>1?'s':''}…</button>${n===1?'<button data-c="crop:">✂ Crop / zoom…</button>':''}<button data-c="date:">📅 Edit date…</button><button data-c="label:">✎ ${(m.slots[idx]&&m.slots[idx].label)?'Edit label…':'Add label…'}</button><div class="sep"></div>`+grp('cp','Copy')+'<div class="sep"></div>'+grp('mv','Move');
   host().appendChild(d);const r=d.getBoundingClientRect();
   d.style.left=Math.max(4,Math.min(x,window.innerWidth-r.width-4))+'px';d.style.top=Math.max(4,Math.min(y,window.innerHeight-r.height-4))+'px';
   d.addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;const [k,id]=b.dataset.c.split(':'),copy=k==='cp';closeCtx();
     if(k==='copyimg'){copyFilms();return}
+    if(k==='saveimg'){saveFilms(ids);return}
     if(k==='crop'){openCrop(idx);return}
     if(k==='label'){labelModal(idx);return}
+    if(k==='date'){dateModal(ids.length?ids:[idx]);return}
     if(id==='new'){newMountModal({src:m,ids,copy});return}
     const dest=p.mounts.find(o=>o.id===id);if(!dest)return;
     if(!sendFilms(m,ids,dest,copy)){toast('Not enough empty slots in that mount');return}
@@ -1034,10 +1131,73 @@ function slotHtml(p,m,idx,def){
 function refreshMount(){const p=P(),m=curMount(p),e=$('#mount');if(m)ui.sel=SEL().filter(i=>m.slots[i]);if(e&&m){e.classList.toggle('stitch',!!m.stitch);e.classList.toggle('hideblank',!!m.hideBlank);e.innerHTML=mountHtml(p,m);hydrate(e)}const ad=$('#adj');if(ad&&m)ad.innerHTML=adjHtml(p,m);const xb=$('#xbar');if(xb&&m)xb.innerHTML=xbarHtml(p,m);const fn=$('#fsname');if(fn&&m)fn.innerHTML=fsName(m)}
 function shrink(f){return new Promise((res,rej)=>{const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{const M=2400;let w=im.naturalWidth,h=im.naturalHeight;const k=Math.min(1,M/Math.max(w,h));w=Math.round(w*k);h=Math.round(h*k);const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(im,0,0,w,h);URL.revokeObjectURL(u);res({url:c.toDataURL('image/jpeg',.92),w,h})};im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('bad image'))};im.src=u})}
 const guessType=n=>{n=n.toLowerCase();return /bw|bite/.test(n)?'Bitewing':/pano|opg/.test(n)?'Panoramic':/ceph/.test(n)?'Cephalometric':/cbct/.test(n)?'CBCT slice':'Periapical'};
+/* date a photo was taken: read the EXIF "date taken" from a JPEG (the app re-encodes images, which drops EXIF, so read it from the original file) */
+const readBuf=b=>b.arrayBuffer?b.arrayBuffer():new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=()=>rej(r.error);r.readAsArrayBuffer(b)});
+async function exifJpeg(f){
+  try{
+    if(!/jpe?g/i.test(f.type)&&!/\.jpe?g$/i.test(f.name))return null;
+    const v=new DataView(await readBuf(f.slice(0,262144)));
+    if(v.getUint16(0)!==0xFFD8)return null;
+    let o=2;
+    while(o+4<v.byteLength&&v.getUint8(o)===0xFF){
+      const mk=v.getUint8(o+1),len=v.getUint16(o+2);
+      if(mk===0xE1&&v.getUint32(o+4)===0x45786966){
+        const t=o+10,le=v.getUint16(t)===0x4949;
+        const u16=x=>v.getUint16(t+x,le),u32=x=>v.getUint32(t+x,le);
+        const str=(off,n)=>{let s='';for(let i=0;i<n&&t+off+i<v.byteLength;i++){const c=v.getUint8(t+off+i);if(!c)break;s+=String.fromCharCode(c)}return s};
+        const readIfd=(ifd,want)=>{const n=u16(ifd),out={};for(let i=0;i<n;i++){const e=ifd+2+i*12,tag=u16(e);if(want.includes(tag)){const type=u16(e+2),cnt=u32(e+4);out[tag]=type===2?str(cnt>4?u32(e+8):e+8,cnt):u32(e+8)}}return out};
+        const a=readIfd(u32(4),[0x0132,0x8769]);
+        const ex=a[0x8769]?readIfd(a[0x8769],[0x9003,0x9004]):{};
+        const m=/^(\d{4}):(\d{2}):(\d{2})/.exec(ex[0x9003]||ex[0x9004]||a[0x0132]||'');
+        return m&&+m[1]>=1990&&+m[1]<=new Date().getFullYear()+1?`${m[1]}-${m[2]}-${m[3]}`:null;
+      }
+      o+=2+len;
+    }
+  }catch(e){}
+  return null;
+}
+/* edit the date shown on one or more selected images */
+function dateModal(ids){
+  const p=P(),m=p&&curMount(p);if(!m)return;
+  const imgs=[...new Set(ids.map(i=>m.slots[i]&&m.slots[i].img).filter(Boolean))].map(id=>p.images.find(x=>x.id===id)).filter(Boolean);
+  if(!imgs.length)return;
+  const d=modal(`<h2>Date taken</h2><p class="muted" style="margin-top:0">${imgs.length>1?imgs.length+' images selected. The date you set is applied to all of them.':esc(imgs[0].name||'')}</p><label class="f">Date<input type="date" id="dt-v" value="${esc(imgs[0].date||today())}"></label><div class="btns"><button class="btn" data-x="0">Cancel</button><button class="btn pri" data-x="1">Save</button></div>`);
+  const t=$('#dt-v',d);
+  const done=ok=>{if(ok){if(!/^\d{4}-\d{2}-\d{2}$/.test(t.value)){toast('Choose a valid date');return}imgs.forEach(im=>{im.date=t.value});save();refreshMount()}closeModal()};
+  t.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();done(true)}});
+  d.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(b)done(b.dataset.x==='1')});
+}
+
+/* other formats (HEIC, PNG, WebP, TIFF…): look for an EXIF / XMP date stamp in the first part of the file */
+async function exifScan(f){
+  try{
+    const t=new TextDecoder('latin1').decode(new Uint8Array(await readBuf(f.slice(0,524288))));
+    const yMax=new Date().getFullYear()+1,ok=(y,m,d)=>y>=1990&&y<=yMax&&m>=1&&m<=12&&d>=1&&d<=31;
+    let best=null,m,n=0;const re=/(\d{4}):(\d{2}):(\d{2}) \d{2}:\d{2}:\d{2}/g;
+    while((m=re.exec(t))&&n<12){n++;if(ok(+m[1],+m[2],+m[3])){const s=m[1]+'-'+m[2]+'-'+m[3];if(!best||s<best)best=s}}
+    if(best)return best;
+    const x=/(?:DateTimeOriginal|CreateDate|DateCreated|Creation Time)[="'>\s\x00]+(\d{4})-(\d{2})-(\d{2})/.exec(t);
+    return x&&ok(+x[1],+x[2],+x[3])?x[1]+'-'+x[2]+'-'+x[3]:null;
+  }catch(e){return null}
+}
+const exifDate=f=>Promise.race([(async()=>{try{return (await exifJpeg(f))||(await exifScan(f))}catch(e){return null}})(),new Promise(r=>setTimeout(()=>r(null),4000))]);
+/* re-read the date taken from the original files for photos that are already in the app (matched by file name) */
+function pickDateFiles(){const i=document.createElement('input');i.type='file';i.multiple=true;i.accept='image/*';i.onchange=()=>{if(i.files.length)redateFromFiles([...i.files])};i.click()}
+async function redateFromFiles(files){
+  const p=P();if(!p)return;let upd=0,nodate=0,nomatch=0;
+  for(const f of files){
+    const hit=p.images.filter(im=>String(im.name||'').toLowerCase()===f.name.toLowerCase());
+    if(!hit.length){nomatch++;continue}
+    const d=await exifDate(f);if(!d){nodate++;continue}
+    hit.forEach(im=>{if(im.date!==d){im.date=d;upd++}});
+  }
+  if(upd){save();if(isMountTab())refreshMount()}
+  modal(`<p style="margin-top:0"><b>${upd}</b> photo date${upd===1?'':'s'} updated from the file metadata.${nodate?`<br>${nodate} file${nodate===1?'':'s'} had no date taken stored.`:''}${nomatch?`<br>${nomatch} file${nomatch===1?'':'s'} did not match any photo here (the file name must be the same as when it was added).`:''}</p><div class="btns"><button class="btn pri" onclick="closeModal()">OK</button></div>`);
+}
 async function importFiles(files){
   const p=P();let n=0,bad=0;const ids=[];
   for(const f of files){if(!f.type.startsWith('image/')){bad++;continue}
-    try{const r=await shrink(f);const id=uid();imgMem[id]=r.url;await DB.set('img',id,r.url);p.images.push({id,name:f.name,date:f.lastModified?isoDate(new Date(f.lastModified)):today(),type:guessType(f.name),note:'',w:r.w,h:r.h});ids.push(id);n++}catch(e){bad++}}
+    try{const r=await shrink(f);const id=uid();imgMem[id]=r.url;await DB.set('img',id,r.url);p.images.push({id,name:f.name,date:(await exifDate(f))||(f.lastModified?isoDate(new Date(f.lastModified)):today()),type:guessType(f.name),note:'',w:r.w,h:r.h});ids.push(id);n++}catch(e){bad++}}
   save();if(isMountTab())refreshMount();
   if(bad)modal(`<p style="margin-top:0">${n} image(s) added. ${bad} file(s) could not be read (only common image formats like JPG/PNG are supported; DICOM isn't).</p><div class="btns"><button class="btn pri" onclick="closeModal()">OK</button></div>`);
   return ids;
@@ -1183,72 +1343,87 @@ function deleteTpl(id){
 function openCrop(idx){
   const p=P(),m=curMount(p),s=m&&m.slots[idx];if(!s)return;
   const meta=p.images.find(i=>i.id===s.img);if(!meta||!meta.w)return;
-  const sw=rotOf(s)%180!==0,iw=sw?meta.h:meta.w,ih=sw?meta.w:meta.h,AR=iw/ih,MIN=.04;
-  const st=cropOri(s)||[0,0,1,1];let R={x:st[0],y:st[1],w:st[2],h:st[3]},lock=null;
-  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+  const Wn=meta.w,Hn=meta.h,RAD=Math.PI/180;
+  let rot=rotOf(s),ang=+s.ang||0;
+  let Wo=rot%180?Hn:Wn,Ho=rot%180?Wn:Hn;                 /* size of the picture as it is oriented (after 90° turns) */
+  const o0=cropOri(s)||[0,0,1,1];
+  let rho=(o0[2]*Wo)/(o0[3]*Ho),fwp=o0[2]*Wo,cxp=(o0[0]+o0[2]/2)*Wo,cyp=(o0[1]+o0[3]/2)*Ho,shape=cropRect(s)?null:'orig',K=1;
+  const fmax=(a=ang,r=rho)=>{const c=Math.abs(Math.cos(a*RAD)),n=Math.abs(Math.sin(a*RAD));return Math.min(Wo/(c+n/r),Ho/(n+c/r))};
+  function clampView(){
+    const c=Math.abs(Math.cos(ang*RAD)),n=Math.abs(Math.sin(ang*RAD));
+    fwp=Math.max(fmax(0)/8,Math.min(fwp,fmax()));
+    const hx=fwp*(c/2+n/(2*rho)),hy=fwp*(n/2+c/(2*rho));
+    cxp=hx>=Wo/2?Wo/2:Math.max(hx,Math.min(Wo-hx,cxp));cyp=hy>=Ho/2?Ho/2:Math.max(hy,Math.min(Ho-hy,cyp));
+  }
   const d=document.createElement('div');d.className='ov dark';d.id='cropper';
-  d.innerHTML=`<div class="vbar"><b>Crop / zoom</b><span class="muted" style="font-size:12px;color:#9fb5bb">Drag the box to move it · drag its edges or corners to resize</span><span class="sp"></span></div>
-  <div class="cbar"><span>Shape</span><button class="btn ib" data-k="free">Free</button><button class="btn ib" data-k="orig">Original</button><button class="btn ib" data-k="4/3">4:3</button><button class="btn ib" data-k="3/4">3:4</button><button class="btn ib" data-k="1/1">1:1</button><button class="btn ib" data-k="3/2">3:2</button><label class="sl" style="margin-left:10px">Zoom <input type="range" id="cz" min="1" max="8" step="0.05" value="1"></label><span id="czv" style="min-width:34px;font-size:12px"></span></div>
-  <div class="cstage"><div class="cwrap" id="cw" style="width:min(92vw,calc(66vh*${AR.toFixed(4)}));aspect-ratio:${AR.toFixed(4)}"><div class="fb" style="position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto"><img data-img="${s.img}" style="${imgStyle({...s,crop:null})}" alt=""></div><div class="crop" id="cr">${['nw','n','ne','e','se','s','sw','w'].map(h=>`<i data-h="${h}"></i>`).join('')}</div></div></div>
-  <div class="cbar" style="justify-content:flex-end"><span class="muted" id="cinfo" style="margin-right:auto;font-size:12px;color:#9fb5bb"></span><button class="btn" data-k="reset">Reset crop</button><button class="btn" data-k="cancel">Cancel</button><button class="btn pri" data-k="ok">Apply</button></div>`;
+  d.innerHTML=`<div class="vbar" style="gap:10px"><b>Crop · rotate</b><span class="muted" id="cinfo" style="font-size:13px"></span><span class="sp" style="flex:1"></span><button class="btn" data-k="reset" title="Back to the whole picture">Reset</button><button class="btn" data-k="cancel">Cancel</button><button class="btn pri" data-k="ok">Apply</button></div>
+  <div class="cbar cc"><span class="cl">Shape</span><button class="btn ib" data-k="orig">Original</button><button class="btn ib" data-k="1/1">1:1</button><button class="btn ib" data-k="4/3">4:3</button><button class="btn ib" data-k="3/2">3:2</button><button class="btn ib" data-k="16/9">16:9</button><button class="btn ib" data-k="5/4">5:4</button><button class="btn ib" data-k="swap" id="cswap" title="Switch between landscape and portrait">⇄ Landscape</button><span class="cl" style="margin-left:6px">Custom</span><input type="number" id="cu-w" min="1" step="any" placeholder="W" style="width:48px"><span>:</span><input type="number" id="cu-h" min="1" step="any" placeholder="H" style="width:48px"><button class="btn ib" data-k="custom">Set</button></div>
+  <div class="cbar cc"><span class="cl">Zoom</span><input type="range" id="cz" min="1" max="8" step="0.01" value="1" style="width:130px"><span id="czv" style="min-width:34px"></span><span class="cl" style="margin-left:8px">Turn</span><button class="btn ib" data-k="rl" title="Rotate 90° anticlockwise">↺ 90°</button><button class="btn ib" data-k="rr" title="Rotate 90° clockwise">↻ 90°</button><span class="cl" style="margin-left:8px">Tilt</span><input type="range" id="ca" min="-45" max="45" step="0.1" value="0" style="width:130px"><input type="number" id="ct" step="0.1" style="width:64px" title="Total rotation in degrees"><span>°</span><button class="btn ib" data-k="level">Level</button></div>
+  <div class="cstage2" id="cs"><img data-img="${s.img}" id="ci" alt=""><div class="cfix" id="cf">${["nw","n","ne","e","se","s","sw","w"].map(h=>`<i class="hd hd-${h}" data-h="${h}"></i>`).join("")}</div></div>`;
   host().appendChild(d);hydrate(d);
-  const cw=$('#cw',d),cr=$('#cr',d),sl=$('#cz',d);
-  const kk=rho=>iw/(ih*rho);               /* H = W*kk for a locked pixel aspect */
-  const curRho=()=>(R.w*iw)/(R.h*ih);
-  const wmax=rho=>Math.min(1,1/kk(rho));
+  const cs=$('#cs',d),ci=$('#ci',d),cf=$('#cf',d),sl=$('#cz',d),sa=$('#ca',d),ct=$('#ct',d);
+  const totalDeg=()=>{let t=rot+ang;if(t>180)t-=360;return Math.round(t*10)/10};
+  let dragF=null;
   function paint(){
-    cr.style.cssText=`left:${R.x*100}%;top:${R.y*100}%;width:${R.w*100}%;height:${R.h*100}%`;
-    $('#cinfo',d).textContent=Math.round(R.w*iw)+' × '+Math.round(R.h*ih)+' px';
-    const z=wmax(curRho())/R.w;$('#czv',d).textContent=z.toFixed(1)+'×';if(document.activeElement!==sl)sl.value=clamp(z,1,8);
-    const val=k=>{if(k==='orig')return AR;if(k.includes('/')){const q=k.split('/').map(Number);return q[0]/q[1]}return null};
-    $$('[data-k]',d).forEach(b=>{const k=b.dataset.k,v=val(k);b.classList.toggle('on',k==='free'?lock==null:v!=null&&lock!=null&&Math.abs(v-lock)<1e-6)});
+    const W=cs.clientWidth,H=cs.clientHeight,Fw=dragF?dragF.w:Math.max(40,Math.min(W*.82,H*.82*rho)),Fh=Fw/rho;K=Fw/fwp;
+    cf.style.width=Fw+'px';cf.style.height=Fh+'px';
+    ci.style.cssText=`width:${Wn*K}px;height:${Hn*K}px;left:50%;top:50%;transform:translate(-50%,-50%) rotate(${ang}deg) translate(${(Wo/2-cxp)*K}px,${(Ho/2-cyp)*K}px) scale(${s.flip?-1:1},${s.flipv?-1:1}) rotate(${rot}deg);filter:brightness(${s.br||100}%) contrast(${s.ct||100}%) invert(${s.inv?1:0})`;
+    $('#cinfo',d).textContent=Math.round(fwp)+' × '+Math.round(fwp/rho)+' px';{const sw=$('#cswap',d);sw.textContent=Math.abs(rho-1)<.005?'⇄ Square':rho>1?'⇄ Landscape':'⇄ Portrait';sw.classList.toggle('on',Math.abs(rho-1)>=.005&&rho<1)}
+    sl.min=Math.min(8,fmax(0)/fmax()).toFixed(3);const z=fmax(0)/fwp;$('#czv',d).textContent=z.toFixed(1)+'×';if(document.activeElement!==sl)sl.value=z;
+    if(document.activeElement!==sa)sa.value=Math.max(-45,Math.min(45,ang));if(document.activeElement!==ct)ct.value=totalDeg();
+    const val=k=>k==='orig'?Wo/Ho:k.includes('/')?k.split('/').reduce((a,b)=>a/b):null;
+    $$('[data-k]',d).forEach(b=>{const k=b.dataset.k,v=['orig','1/1','4/3','3/4','3/2','2/3','16/9','9/16'].includes(k)?val(k):null;b.classList.toggle('on',v!=null&&Math.abs(v-rho)<1e-3)});
   }
-  function setLock(rho){
-    lock=rho;if(rho==null){paint();return}
-    /* largest box of that shape inside the current one, same centre */
-    const cx=R.x+R.w/2,cy=R.y+R.h/2;let W=R.w,H=W*kk(rho);if(H>R.h){H=R.h;W=H/kk(rho)}
-    R={x:clamp(cx-W/2,0,1-W),y:clamp(cy-H/2,0,1-H),w:W,h:H};paint();
-  }
-  function drag(h,dx,dy,o){
-    let l=o.x,t=o.y,r=o.x+o.w,b=o.y+o.h;
-    if(h.includes('w'))l=clamp(o.x+dx,0,r-MIN);if(h.includes('e'))r=clamp(o.x+o.w+dx,l+MIN,1);
-    if(h.includes('n'))t=clamp(o.y+dy,0,b-MIN);if(h.includes('s'))b=clamp(o.y+o.h+dy,t+MIN,1);
-    if(lock){
-      const k=kk(lock),hH=/[we]/.test(h),hV=/[ns]/.test(h);let W=r-l,H=b-t;
-      if(hH&&!hV){const cy=o.y+o.h/2;H=Math.min(W*k,2*Math.min(cy,1-cy));W=H/k;if(h==='w')l=r-W;else r=l+W;t=cy-H/2;b=cy+H/2}
-      else if(hV&&!hH){const cx=o.x+o.w/2;W=Math.min(H/k,2*Math.min(cx,1-cx));H=W*k;if(h==='n')t=b-H;else b=t+H;l=cx-W/2;r=cx+W/2}
-      else{const mW=h.includes('w')?o.x+o.w:1-o.x,mH=h.includes('n')?o.y+o.h:1-o.y;W=Math.max(MIN,Math.min(W,mW,mH/k));H=W*k;if(h.includes('w'))l=r-W;else r=l+W;if(h.includes('n'))t=b-H;else b=t+H}
-    }
-    return{x:l,y:t,w:r-l,h:b-t};
-  }
-  let dr=null;
-  cw.addEventListener('pointerdown',e=>{
-    const hi=e.target.closest('[data-h]'),inBox=e.target.closest('#cr');if(!inBox)return;
-    const rc=cw.getBoundingClientRect();dr={h:hi?hi.dataset.h:'move',x:e.clientX,y:e.clientY,o:{...R},w:rc.width,hh:rc.height};
-    try{cw.setPointerCapture(e.pointerId)}catch(_){}e.preventDefault();
-  });
-  cw.addEventListener('pointermove',e=>{
-    if(!dr)return;const dx=(e.clientX-dr.x)/dr.w,dy=(e.clientY-dr.y)/dr.hh;
-    if(dr.h==='move')R={...dr.o,x:clamp(dr.o.x+dx,0,1-dr.o.w),y:clamp(dr.o.y+dy,0,1-dr.o.h)};else R=drag(dr.h,dx,dy,dr.o);
-    paint();
-  });
-  const up=()=>{dr=null};cw.addEventListener('pointerup',up);cw.addEventListener('pointercancel',up);
-  sl.addEventListener('input',()=>{const z=+sl.value,rho=curRho(),W=wmax(rho)/z,H=W*kk(rho),cx=R.x+R.w/2,cy=R.y+R.h/2;R={x:clamp(cx-W/2,0,1-W),y:clamp(cy-H/2,0,1-H),w:W,h:H};paint()});
+  function setShape(r){const keep=fwp;rho=r;fwp=Math.min(keep,fmax());clampView();paint()}
+  function turn(cw){const t=cw?[Ho-cyp,cxp]:[cyp,Wo-cxp];[cxp,cyp]=t;[Wo,Ho]=[Ho,Wo];rot=(rot+(cw?90:270))%360;if(shape==='orig'){rho=Wo/Ho;fwp=fmax()}clampView()}
+  function setRot(nr){let n=((nr-rot)%360+360)%360/90;while(n-->0)turn(true)}
+  function setTotal(T){const q=Math.round(T/90)*90;setRot(((q%360)+360)%360);ang=T-q;clampView();paint()}
+  let ptrs=new Map(),pan=null,pinch=null;
+  cf.addEventListener('pointerdown',e=>{const h=e.target.closest('[data-h]');if(!h)return;e.stopPropagation();e.preventDefault();
+    try{h.setPointerCapture(e.pointerId)}catch(_){}
+    const r=cf.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dir=h.dataset.h,K0=K,cr=cs.getBoundingClientRect();let w0=r.width,h0=r.height;shape=null;
+    const mv=ev=>{let w=w0,hh=h0;if(/[ew]/.test(dir))w=Math.max(40,2*Math.abs(ev.clientX-cx));if(/[ns]/.test(dir))hh=Math.max(40,2*Math.abs(ev.clientY-cy));
+      w=Math.min(w,cr.width*.98);hh=Math.min(hh,cr.height*.98);rho=w/hh;fwp=w/K0;clampView();dragF={w:fwp*K0};paint();w0=dragF.w;h0=w0/rho};
+    const up=()=>{h.removeEventListener('pointermove',mv);h.removeEventListener('pointerup',up);h.removeEventListener('pointercancel',up);dragF=null;paint()};
+    h.addEventListener('pointermove',mv);h.addEventListener('pointerup',up);h.addEventListener('pointercancel',up)});
+  cs.addEventListener('pointerdown',e=>{try{cs.setPointerCapture(e.pointerId)}catch(_){}ptrs.set(e.pointerId,[e.clientX,e.clientY]);
+    if(ptrs.size===1)pan={x:e.clientX,y:e.clientY};else if(ptrs.size===2){const[a,b]=[...ptrs.values()];pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]),f:fwp};pan=null}e.preventDefault()});
+  cs.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;ptrs.set(e.pointerId,[e.clientX,e.clientY]);
+    if(ptrs.size>=2&&pinch){const[a,b]=[...ptrs.values()],dd=Math.hypot(a[0]-b[0],a[1]-b[1]);if(dd>10){fwp=pinch.f*pinch.d/dd;clampView();paint()}return}
+    if(pan){const dx=e.clientX-pan.x,dy=e.clientY-pan.y,c=Math.cos(ang*RAD),n=Math.sin(ang*RAD);pan.x=e.clientX;pan.y=e.clientY;cxp-=(dx*c+dy*n)/K;cyp-=(-dx*n+dy*c)/K;clampView();paint()}});
+  const end=e=>{ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;if(ptrs.size===1){const a=[...ptrs.values()][0];pan={x:a[0],y:a[1]}}else pan=null};
+  cs.addEventListener('pointerup',end);cs.addEventListener('pointercancel',end);
+  cs.addEventListener('wheel',e=>{e.preventDefault();fwp=fwp/(e.deltaY<0?1.1:1/1.1);clampView();paint()},{passive:false});
+  sl.addEventListener('input',()=>{fwp=fmax(0)/(+sl.value);clampView();paint()});
+  sa.addEventListener('input',()=>{ang=+sa.value;clampView();paint()});
+  ct.addEventListener('change',()=>{const v=parseFloat(ct.value);if(isFinite(v))setTotal(v);else paint()});
+  ct.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();ct.blur()}});
   d.addEventListener('click',e=>{
     const b=e.target.closest('[data-k]');if(!b)return;const k=b.dataset.k;
-    if(k==='free')setLock(null);else if(k==='orig')setLock(AR);else if(k.includes('/')){const[a,c]=k.split('/').map(Number);setLock(a/c)}
-    else if(k==='reset'){R={x:0,y:0,w:1,h:1};paint()}
+    if(k==='orig'){shape='orig';setShape(Wo/Ho)}
+    else if(k.includes('/')){shape=null;const[a,c]=k.split('/').map(Number);setShape(a/c)}
+    else if(k==='swap'){shape=null;setShape(1/rho)}
+    else if(k==='custom'){const a=parseFloat($('#cu-w',d).value),c=parseFloat($('#cu-h',d).value);if(a>0&&c>0){shape=null;setShape(a/c)}else toast('Type the frame shape, e.g. 5 and 7')}
+    else if(k==='rl'){turn(false);paint()}
+    else if(k==='rr'){turn(true);paint()}
+    else if(k==='level'){ang=0;clampView();paint()}
+    else if(k==='reset'){ang=0;shape='orig';rho=Wo/Ho;fwp=fmax();cxp=Wo/2;cyp=Ho/2;clampView();paint()}
     else if(k==='cancel')d.remove();
-    else if(k==='ok'){const full=R.x<.002&&R.y<.002&&R.w>.996&&R.h>.996;
-      if(full)delete s.crop;else s.crop=cropFromOri(s,[R.x,R.y,R.w,R.h]);
-      d.remove();pruneImages(p);save();refreshMount();toast(full?'Crop removed':'Cropped')}
+    else if(k==='ok'){
+      const fhp=fwp/rho,o=[(cxp-fwp/2)/Wo,(cyp-fhp/2)/Ho,fwp/Wo,fhp/Ho],full=Math.abs(ang)<.05&&o[0]<.002&&o[1]<.002&&o[2]>.996&&o[3]>.996;
+      s.rot=rot;
+      if(full){delete s.crop;delete s.ang}
+      else{if(Math.abs(ang)<.05)delete s.ang;else s.ang=Math.round(ang*100)/100;s.crop=cropFromOri(s,o.map(v=>Math.max(0,Math.min(1,v))))}
+      d.remove();pruneImages(p);save();refreshMount();toast(full?'Crop removed':'Saved')}
   });
-  paint();
+  requestAnimationFrame(()=>{paint();ci.addEventListener('load',paint)});
+  window.addEventListener('resize',paint);
+  const kd=e=>{if(!d.isConnected){window.removeEventListener('keydown',kd);window.removeEventListener('resize',paint);return}if(e.key==='Escape')d.remove()};window.addEventListener('keydown',kd);
 }
 function openViewer(idx){
   const p=P(),m=curMount(p),s=m.slots[idx];if(!s)return;
   const d=document.createElement('div');d.className='ov dark';d.id='viewer';d.dataset.idx=idx;
-  d.innerHTML=`<div class="vbar"><b>${esc(slotLabelOf(m,idx)||(FW()==='photo'?'Photo':'Film'))} <span style="font-weight:400;opacity:.7;font-size:12px">${(()=>{const f=Object.keys(m.slots).map(Number).sort((a,b)=>a-b);return f.length>1?(f.indexOf(idx)+1)+' / '+f.length:''})()}</span></b><label>Brightness <input type="range" min="30" max="250" data-v="br" value="${s.br||100}"></label><label>Contrast <input type="range" min="30" max="300" data-v="ct" value="${s.ct||100}"></label><label><input type="checkbox" data-v="inv" ${s.inv?'checked':''}> Invert</label><button class="btn" data-v="rot">↻</button><button class="btn" data-v="flip" title="Flip horizontally">⇋</button><button class="btn" data-v="flipv" title="Flip vertically">⇅</button><button class="btn" data-v="zin">＋</button><button class="btn" data-v="zout">－</button><button class="btn" data-v="reset">Reset</button><div class="sp" style="flex:1"></div><button class="btn" data-v="close">Close ✕</button></div><div class="stage" id="stage"><div class="zoom" id="zoom"><img data-img="${s.img}" alt=""></div></div>`;
+  d.innerHTML=`<div class="vbar"><b>${esc(slotLabelOf(m,idx)||(FW()==='photo'?'Photo':'Film'))} <span style="font-weight:400;opacity:.7;font-size:12px">${(()=>{const f=Object.keys(m.slots).map(Number).sort((a,b)=>a-b);return f.length>1?(f.indexOf(idx)+1)+' / '+f.length:''})()}</span></b><label>Brightness <input type="range" min="30" max="250" data-v="br" value="${s.br||100}"></label><label>Contrast <input type="range" min="30" max="300" data-v="ct" value="${s.ct||100}"></label><label><input type="checkbox" data-v="inv" ${s.inv?'checked':''}> Invert</label><button class="btn" data-v="rot">↻</button><button class="btn" data-v="flip" title="Flip horizontally">⇋</button><button class="btn" data-v="flipv" title="Flip vertically">⇅</button><button class="btn" data-v="crop" title="Crop, zoom and rotate by degrees">✂ Crop</button><button class="btn" data-v="save" title="Save this image to your device">💾 Save</button><button class="btn" data-v="zin">＋</button><button class="btn" data-v="zout">－</button><button class="btn" data-v="reset">Reset</button><div class="sp" style="flex:1"></div><button class="btn" data-v="close">Close ✕</button></div><div class="stage" id="stage"><div class="zoom" id="zoom"><img data-img="${s.img}" alt=""></div></div>`;
   host().appendChild(d);hydrate(d);
   const img=$('img',d),zoom=$('#zoom',d),stage=$('#stage',d);let z=1,tx=0,ty=0;
   const frameBox=()=>{const c=cropRect(s);if(!c){zoom.style.cssText='';return ''}
@@ -1258,8 +1433,10 @@ function openViewer(idx){
   d.addEventListener('input',e=>{const k=e.target.dataset.v;if(k==='br'||k==='ct')s[k]=+e.target.value;if(k==='inv')s.inv=e.target.checked?1:0;paint();save()});
   d.addEventListener('click',e=>{const k=e.target.dataset.v;if(!k)return;
     if(k==='rot')s.rot=((s.rot||0)+90)%360;else if(k==='flip')s.flip=s.flip?0:1;else if(k==='flipv')s.flipv=s.flipv?0:1;else if(k==='zin')z=Math.min(10,z*1.25);else if(k==='zout')z=Math.max(.5,z/1.25);
-    else if(k==='reset'){s.br=100;s.ct=100;s.inv=0;s.rot=0;s.flip=0;s.flipv=0;z=1;tx=ty=0;$$('[data-v=br],[data-v=ct]',d).forEach(i=>i.value=100);$('[data-v=inv]',d).checked=false}
+    else if(k==='reset'){s.br=100;s.ct=100;s.inv=0;s.rot=0;s.flip=0;s.flipv=0;delete s.ang;z=1;tx=ty=0;$$('[data-v=br],[data-v=ct]',d).forEach(i=>i.value=100);$('[data-v=inv]',d).checked=false}
     else if(k==='close'){closeViewer();return}
+    else if(k==='save'){saveFilms([idx]);return}
+    else if(k==='crop'){openCrop(idx);const cr=$('#cropper');if(cr){const mo=new MutationObserver(()=>{if(!cr.isConnected){mo.disconnect();if($('#viewer')===d){d.remove();openViewer(idx)}}});mo.observe(document.body,{childList:true,subtree:true})}return}
     paint();save()});
   stage.addEventListener('wheel',e=>{e.preventDefault();z=Math.max(.5,Math.min(10,z*(e.deltaY<0?1.15:1/1.15)));paint()},{passive:false});
   stage.addEventListener('dblclick',()=>closeViewer());
@@ -1358,6 +1535,10 @@ async function slotJpeg(s,w,h,asCanvas){
   const im=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=u});
   const k=Math.min(15,2400/Math.max(w,h)),cw=Math.round(w*k),ch=Math.round(h*k),c=document.createElement('canvas');c.width=cw;c.height=ch;
   const x=c.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,cw,ch);
+  {const a=+s.ang||0,o=cropOri(s);if(a&&o){const r=rotOf(s),sw=r%180!==0,Wn=im.naturalWidth,Hn=im.naturalHeight,Wo=sw?Hn:Wn,Ho=sw?Wn:Hn,sc=Math.min(cw/(o[2]*Wo),ch/(o[3]*Ho));
+    x.save();x.translate(cw/2,ch/2);x.rotate(a*Math.PI/180);x.translate((.5-(o[0]+o[2]/2))*Wo*sc,(.5-(o[1]+o[3]/2))*Ho*sc);x.scale(s.flip?-1:1,s.flipv?-1:1);x.rotate(r*Math.PI/180);
+    try{x.filter=`brightness(${s.br||100}%) contrast(${s.ct||100}%) invert(${s.inv?1:0})`}catch(e){}
+    x.drawImage(im,-Wn*sc/2,-Hn*sc/2,Wn*sc,Hn*sc);x.restore();return asCanvas?c:c.toDataURL('image/jpeg',.9)}}
   const r=((s.rot||0)%360+360)%360,sw=r%180!==0,cr=cropRect(s)||{x:0,y:0,w:1,h:1},sx=cr.x*im.naturalWidth,sy=cr.y*im.naturalHeight,sW=cr.w*im.naturalWidth,sH=cr.h*im.naturalHeight,bw=sw?ch:cw,bh=sw?cw:ch,sc=Math.min(bw/sW,bh/sH);
   x.save();x.translate(cw/2,ch/2);x.scale(s.flip?-1:1,s.flipv?-1:1);x.rotate(r*Math.PI/180);
   try{x.filter=`brightness(${s.br||100}%) contrast(${s.ct||100}%) invert(${s.inv?1:0})`}catch(e){}
@@ -1413,6 +1594,91 @@ function CanvasDoc(W,H){
     text(str,x,y,o){cx.font=`${bold?'600 ':''}${fs*MM*K}px Inter,'Noto Sans Thai',sans-serif`;cx.fillStyle=tcol;cx.textAlign=(o&&o.align)||'left';cx.textBaseline='alphabetic';cx.fillText(str,x*K,y*K)},
     addImage(src,f,x,y,w,h){cx.drawImage(src,x*K,y*K,w*K,h*K)},
     finish(fmt){return new Promise(res=>{const out=document.createElement('canvas');out.width=pages[0].width;out.height=pages[0].height*pages.length;const o=out.getContext('2d');o.fillStyle='#000';o.fillRect(0,0,out.width,out.height);pages.forEach((c,i)=>o.drawImage(c,0,i*c.height));out.toBlob(b=>res(b),fmt==='jpeg'?'image/jpeg':'image/png',.93)})}};
+}
+/* ============ export mounts (PDF / image): same look as the full-screen view ============ */
+const safeName=s=>String(s||'').replace(/[^\p{L}\p{N} ._-]+/gu,'').trim().slice(0,60)||'mount';
+function exportMountsDialog(pref){
+  const p=P();if(!p)return;
+  const msg=t=>modal(`<p style="margin-top:0">${esc(t)}</p><div class="btns"><button class="btn pri" onclick="closeModal()">OK</button></div>`);
+  if(!p.mounts.length)return msg('Create a mount first, then export it.');
+  const cur=curMount(p),m0=cur||p.mounts[0];
+  const kinds=[['photo','Photographs'],['xray','Radiographs']];if(curKind()==='xray')kinds.reverse();
+  const rows=kinds.map(([k,t])=>{const l=p.mounts.filter(m=>mkind(m)===k).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
+    return l.length?`<div class="muted" style="font-size:12px;margin:8px 0 2px;font-weight:600">${t}</div>`+l.map(m=>{const n=Object.keys(m.slots).length;return `<label style="display:flex;gap:8px;align-items:center;padding:3px 0"><input type="checkbox" data-em="${m.id}" ${cur&&m.id===cur.id?'checked':''}> <b>${esc(m.name||TPL[m.tpl]||'Mount')}</b> <span class="muted">${esc(m.date)} · ${n} image${n===1?'':'s'}</span></label>`}).join(''):''}).join('');
+  const ck=(id,t,on)=>`<label style="display:flex;gap:8px;align-items:center;padding:3px 0"><input type="checkbox" id="${id}" ${on?'checked':''}> ${t}</label>`;
+  const d=modal(`<h2>Export mounts</h2><p class="muted" style="margin-top:0">Exports look like the full-screen view: dark background, no menu.</p>
+    <h3 style="margin:8px 0 2px">Mounts to export</h3><div style="max-height:200px;overflow:auto;border:1px solid var(--bd);border-radius:8px;padding:4px 10px">${rows}</div>
+    <div class="row" style="margin-top:6px"><a href="#" data-all="1">Select all</a><a href="#" data-all="0" style="margin-left:12px">Select none</a></div>
+    <h3 style="margin:10px 0 2px">Show</h3>
+    <div style="columns:2;column-gap:18px">${ck('eo-frame','Frame around each image',true)}${ck('eo-blank','Blank frames (empty slots)',!m0.hideBlank)}${ck('eo-dates','Dates on images',m0.showDates!==false)}${ck('eo-labels','Labels',m0.showLabels!==false)}${ck('eo-pt','Patient name, HN, clinic',true)}${ck('eo-title','Mount name and date',true)}</div>
+    <label class="f" style="margin-top:8px">Page shape<select id="eo-shape"><option value="a4">A4 landscape</option><option value="wide">Wide screen (16:9)</option></select></label>
+    <div class="btns"><button class="btn" data-x="0">Cancel</button><button class="btn ${pref==='png'?'pri':''}" data-f="png">PNG</button><button class="btn" data-f="jpeg">JPEG</button><button class="btn ${pref==='pdf'?'pri':''}" data-f="pdf">PDF</button></div>`,true);
+  d.addEventListener('click',e=>{
+    const a=e.target.closest('[data-all]');if(a){e.preventDefault();$$('[data-em]',d).forEach(c=>c.checked=a.dataset.all==='1');return}
+    if(e.target.closest('[data-x]')){closeModal();return}
+    const b=e.target.closest('[data-f]');if(!b)return;
+    const ids=$$('[data-em]:checked',d).map(c=>c.dataset.em);if(!ids.length){toast('Tick at least one mount');return}
+    const o={frame:$('#eo-frame',d).checked,blank:$('#eo-blank',d).checked,dates:$('#eo-dates',d).checked,labels:$('#eo-labels',d).checked,patient:$('#eo-pt',d).checked,title:$('#eo-title',d).checked,wide:$('#eo-shape',d).value==='wide'};
+    closeModal();runMountExport(b.dataset.f,ids,o);
+  });
+}
+async function mountScreenPage(doc,p,m,W,H,o){
+  doc.setFillColor(11,15,18);doc.rect(0,0,W,H,'F');
+  const mg=5;let y=mg;
+  const shadow=(str,x,yy,size,op)=>{T(doc,str,x+.2,yy+.2,size,Object.assign({},op,{color:[0,0,0]}));T(doc,str,x,yy,size,op)};
+  if(o.patient){const clinic=p.clinic||S.settings.clinic||'';
+    T(doc,pname(p),mg+1,y+5.5,13,{bold:1,color:[255,255,255],max:W*.5});
+    const sub=[p.hn?'HN '+p.hn:'',clinic?'Clinic: '+clinic:''].filter(Boolean).join('   ·   ');if(sub)T(doc,sub,mg+1,y+11,8.5,{color:[170,190,198],max:W*.5})}
+  if(o.title){T(doc,m.name||TPL[m.tpl]||'',W-mg-1,y+5.5,14,{bold:1,color:[255,255,255],align:'right',max:W*.45});T(doc,m.date,W-mg-1,y+11,9,{align:'right',color:[190,205,210]})}
+  if(o.patient||o.title)y+=15;
+  const rows=rowsFor(p,m),max=Math.max(...rows.map(r=>r.length)),gap=m.stitch?0:2,aw=W-2*mg,ah=H-y-mg;
+  const clampN=(v,a,b)=>Math.max(a,Math.min(b,v));
+  const drawCell=async(x,yy,w,h,idx,def)=>{
+    const s=m.slots[idx],lab=slotLab(m,s,idx,def);
+    if(s){const ar=slotAr(p,m,idx,def),bw=ar>=w/h?w:h*ar,bh=bw/ar,bx=x+(w-bw)/2,by=yy+(h-bh)/2;
+      doc.setFillColor(0,0,0);doc.rect(bx,by,bw,bh,'F');
+      try{const dd=await slotJpeg(s,bw,bh,doc.isCanvas);if(dd)doc.addImage(dd,'JPEG',bx,by,bw,bh)}catch(e){}
+      if(o.frame){doc.setDrawColor(95,115,125);doc.setLineWidth(.25);doc.rect(bx,by,bw,bh,'S')}
+      const im=p.images.find(i=>i.id===s.img);
+      if(im&&o.dates)shadow(im.date,bx+1.4,by+clampN(bw*.07,3.2,6),clampN(bw*.07*2.83,6,11),{color:[150,216,210]});
+      if(o.labels&&lab)shadow(lab,bx+1.4,by+bh-1.6,clampN(bw*.09*2.83,6.5,13),{color:[235,243,245],max:bw-3});
+    }else if(o.blank){doc.setFillColor(0,0,0);doc.setDrawColor(45,60,70);doc.setLineWidth(.25);doc.rect(x,yy,w,h,'FD')}
+  };
+  const ft=freeT(m);
+  if(ft){const rt=ft.W/ft.H,cw=Math.min(aw,ah*rt),ch=cw/rt,x0=mg+(aw-cw)/2;let i=0;
+    for(const def of rows[0]){const f=def.free;await drawCell(x0+f.x/100*cw,y+f.y/100*ch,f.w/100*cw,f.h/100*ch,i,def);i++}return}
+  const cellAr=def=>{const q=def.a.split('/').map(Number);return q[0]/q[1]};
+  const geo=rows.map(r=>{const w=(aw*(r.length/max)-gap*(r.length-1))/r.length,hs=r.map(def=>w/cellAr(def));return{n:r.length,w,hs,h:Math.max(...hs)}});
+  const tot=geo.reduce((a,g)=>a+g.h,0)+gap*(geo.length-1),k=Math.min(1,ah/tot);let idx=0;
+  for(let ri=0;ri<rows.length;ri++){const g=geo[ri],w=g.w*k,rw=w*g.n+gap*(g.n-1),x0=mg+(aw-rw)/2;
+    for(let ci=0;ci<g.n;ci++){await drawCell(x0+ci*(w+gap),y,w,g.hs[ci]*k,idx,rows[ri][ci]);idx++}
+    y+=g.h*k+gap}
+}
+async function runMountExport(fmt,ids,o){
+  const p=P();if(!p)return;
+  const ms=ids.map(id=>p.mounts.find(m=>m.id===id)).filter(Boolean);if(!ms.length)return;
+  const msg=t=>modal(`<p style="margin-top:0">${esc(t)}</p><div class="btns"><button class="btn pri" onclick="closeModal()">OK</button></div>`);
+  const W=297,H=o.wide?167:210,base=`perioprofile-${safeName(p.hn||pname(p))}`;
+  try{
+    if(fmt==='pdf'){
+      setSaved('Building PDF…');
+      try{await loadPdf()}catch(e){setSaved('');return msg('The PDF library could not be loaded. PDF export needs an internet connection.')}
+      const doc=new window.jspdf.jsPDF({orientation:'landscape',unit:'mm',format:[W,H]});
+      for(let i=0;i<ms.length;i++){if(i)doc.addPage([W,H],'landscape');setSaved('Building PDF '+(i+1)+'/'+ms.length+'…');await mountScreenPage(doc,p,ms[i],W,H,o)}
+      const ok=await saveFile(`${base}-${ms.length===1?safeName(ms[0].name||TPL[ms[0].tpl]):ms.length+'-mounts'}-${today()}.pdf`,doc.output('blob'));
+      setSaved(ok?'PDF exported':'Export failed');
+    }else{
+      let ok=true;
+      for(let i=0;i<ms.length;i++){
+        setSaved('Building image '+(i+1)+'/'+ms.length+'…');
+        const doc=CanvasDoc(W,H);await mountScreenPage(doc,p,ms[i],W,H,o);
+        const blob=await doc.finish(fmt);if(!blob)throw new Error('image too large for this browser');
+        ok=(await saveFile(`${base}-${safeName(ms[i].name||TPL[ms[i].tpl])}-${ms[i].date}.${fmt==='jpeg'?'jpg':'png'}`,blob))&&ok;
+        if(i<ms.length-1)await new Promise(r=>setTimeout(r,500));
+      }
+      setSaved(ok?(ms.length>1?ms.length+' images exported':'Image exported'):'Export failed');
+    }
+  }catch(e){setSaved('');msg('Could not build the export: '+(e&&e.message||e))}
 }
 async function exportImage(fmt){
   const p=P();if(!p)return;const tab=view.tab==='photo'?'xray':view.tab;
@@ -1516,8 +1782,8 @@ const tagSetChips=()=>tagList().map((t,i)=>`<span class="chip t" style="font-siz
 const clinicChips=()=>(S.clinics||[]).map((c,i)=>`<span class="chip" style="font-size:13px">${esc(c)} <a href="#" data-act="clinic-del" data-n="${i}" title="Remove from the list" style="text-decoration:none;color:#991b1b;margin-left:4px">✕</a></span>`).join('')||'<span class="muted">No clinics yet.</span>';
 function settingsModal(){GD.preload();
   const d=modal(`<h2>Settings &amp; backup</h2><div class="grid"><label class="f">Clinic name<input type="text" data-set="clinic" value="${esc(S.settings.clinic)}"></label><div class="grid g2"><label class="f">Currency symbol<input type="text" data-set="cur" value="${esc(S.settings.cur)}"></label><label class="f">Tooth numbering<select data-set="num"><option value="FDI" ${S.settings.num==='FDI'?'selected':''}>FDI (11–48)</option><option value="UNI" ${S.settings.num==='UNI'?'selected':''}>Universal (1–32)</option></select></label></div></div>
-  <h3>Clinics</h3><p class="muted" style="margin:0 0 6px">Clinics appear in the drop-down on each patient and in the patient list filter.</p><div id="clist">${clinicChips()}</div><div class="row" style="margin-top:6px"><input type="text" id="newclinic" placeholder="Add a clinic…" style="max-width:240px"><button class="btn" data-act="clinic-add">Add</button></div>
-  <h3>Patient tags</h3><p class="muted" style="margin:0 0 6px">Tags (e.g. procedures or topics) can be ticked on each patient, several at once, and used to filter the patient list.</p><div id="tlist">${tagSetChips()}</div><div class="row" style="margin-top:6px"><input type="text" id="newtag" placeholder="Add a tag…" style="max-width:240px"><button class="btn" data-act="tag-add">Add</button></div>
+  <h3>Clinics</h3><p class="muted" style="margin:0 0 6px">Clinics appear in the drop-down on each patient and in the patient list filter.</p><div id="clist">${clinicChips()}</div><div class="row" style="margin-top:6px"><input type="text" id="newclinic" placeholder="Add a clinic…" style="max-width:240px"><button class="btn" data-act="clinic-add">Add</button><button class="btn" data-act="mg-clinic">Rename / manage…</button></div>
+  <h3>Patient tags</h3><p class="muted" style="margin:0 0 6px">Tags (e.g. procedures or topics) can be ticked on each patient, several at once, and used to filter the patient list.</p><div id="tlist">${tagSetChips()}</div><div class="row" style="margin-top:6px"><input type="text" id="newtag" placeholder="Add a tag…" style="max-width:240px"><button class="btn" data-act="tag-add">Add</button><button class="btn" data-act="mg-tag">Rename / manage…</button></div>
   <h3>Offline file</h3><p class="muted" style="margin:0 0 8px">One .html file that contains the app and all your data. Copy it to another computer and open it in Chrome, Edge or Firefox — no internet or server needed. Edit there, then export again to carry changes back. (PDF export needs internet the first time it is used.)</p><div class="row"><button class="btn pri" data-act="exporthtml">Export offline .html</button>${document.getElementById('pp-embed')?'<button class="btn" data-act="loademb">Load data stored in this file</button>':''}</div>
   <h3>Google Drive sync</h3><p class="muted" style="margin:0 0 8px">Keeps your data in a private, hidden app folder in your own Google Drive, so your computer and iPad share the same patients. Changes upload automatically a few seconds after you edit. When you open the app on another device, tap the ☁ button in the top bar to download the latest.</p><div class="row"><button class="btn pri" data-act="gd-go">Connect / sync now</button><button class="btn" data-act="gd-off">Disconnect</button></div><p class="muted" id="gdst" style="margin:6px 0 0"></p>
   <h3>Backup</h3><p class="muted" style="margin:0 0 8px">${storage==='idb'?'Data is stored only in this browser on this device — not on a server. Export a backup regularly (it includes radiograph images).':'Storage is unavailable in this view; export a backup before closing.'}</p>
@@ -1601,6 +1867,7 @@ document.addEventListener('click',async e=>{
     case 'psel-all':{const ids=plVisible().map(x=>x.id);plv.sel=ids.every(i=>plv.sel.includes(i))?plv.sel.filter(i=>!ids.includes(i)):[...new Set([...plv.sel,...ids])];refreshList();break}
     case 'pbulk-clear':plv.sel=[];refreshList();break;
     case 'pbulk-star':case 'pbulk-unstar':S.patients.forEach(x=>{if(plv.sel.includes(x.id))x.star=a==='pbulk-star'});save();refreshList();break;
+    case 'pbulk-tag':bulkTagModal();break;
     case 'pbulk-html':exportHtml(plv.sel.slice());break;
     case 'pbulk-del':{const ids=plv.sel.slice(),n=ids.length;if(!n)break;
       if(await ask('Delete '+n+' patient'+(n>1?'s':'')+' and all their charts, plans and images? This cannot be undone. (Tip: export a .html or backup first.)','Delete '+n)){
@@ -1620,8 +1887,8 @@ document.addEventListener('click',async e=>{
     case 'import':$('#bfile').click();break;
     case 'wipe':if(await ask('Permanently delete ALL patients, charts and images from this browser?','Delete everything')){await DB.clear();for(const k in imgMem)delete imgMem[k];S={v:1,patients:[],settings:S.settings,nextHN:1};await DB.set('kv','state',S);histInit();view={page:'list',pid:null,tab:'info',q:''};closeModal();render()}break;
     case 'del-patient':if(await ask('Delete '+pname(p)+' and all their charts, plans and films?')){for(const im of p.images){await DB.del('img',im.id);delete imgMem[im.id]}S.patients=S.patients.filter(x=>x!==p);save();histInit();view={page:'list',pid:null,tab:'info',q:''};render()}break;
-    case 'pdf':exportPdf();break;
-    case 'img':imageModal();break;
+    case 'pdf':isMountTab()?exportMountsDialog('pdf'):exportPdf();break;
+    case 'img':isMountTab()?exportMountsDialog('png'):imageModal();break;
     /* perio */
     case 'new-chart':{const last=p.charts[p.charts.length-1];const c=newChart(last);p.charts.push(c);sortCharts(p);ui.chartId=c.id;save();renderTab();break}
     case 'del-chart':{const c=curChart(p);if(c&&await ask('Delete the exam of '+c.date+'?')){p.charts=p.charts.filter(x=>x!==c);ui.chartId=null;save();renderTab()}break}
@@ -1641,6 +1908,11 @@ document.addEventListener('click',async e=>{
     case 'paste-btn':pasteBtn();break
     case 'gphotos':googlePhotosHelp();break
     case 'a-copy':copyFilms();break
+    case 'mg-clinic':manageModal('clinic','settings');break;
+    case 'mg-tag':manageModal('tag','settings');break;
+    case 'mg-tag-list':manageModal('tag');break;
+    case 'redate':pickDateFiles();break;
+    case 'a-date':{const p=P(),m=p&&curMount(p),ids=m?selFilms(m):[];if(ids.length)dateModal(ids);break}
     case 'a-crop':{const p=P(),m=p&&curMount(p),ids=m?selFilms(m):[];if(ids.length===1)openCrop(ids[0]);break}
     case 'crop-open':{const q=+t.dataset.i;openCrop(q);break}
     case 'tag-new-list':newTagModal(null);break
@@ -1655,12 +1927,12 @@ document.addEventListener('click',async e=>{
       if(a==='a-rot')ids.forEach(i=>{const s=m.slots[i];s.rot=((s.rot||0)+90)%360});
       else if(a==='a-flip'){const nf=m.slots[ids[0]].flip?0:1;ids.forEach(i=>{m.slots[i].flip=nf})}
       else if(a==='a-flipv'){const nf=m.slots[ids[0]].flipv?0:1;ids.forEach(i=>{m.slots[i].flipv=nf})}
-      else if(a==='a-reset')ids.forEach(i=>{const s=m.slots[i];s.rot=0;s.flip=0;s.flipv=0;s.br=100;s.ct=100;s.inv=0});
+      else if(a==='a-reset')ids.forEach(i=>{const s=m.slots[i];s.rot=0;s.flip=0;s.flipv=0;delete s.ang;s.br=100;s.ct=100;s.inv=0});
       else{ids.forEach(i=>{delete m.slots[i]});pruneImages(p);ui.sel=[]}
       save();refreshMount();break}
   }
 });
-document.addEventListener('dblclick',e=>{const sl=e.target.closest('.slot');if(sl&&!e.target.closest('.slab')){const m=curMount(P());if(m&&m.slots[sl.dataset.slot])openViewer(+sl.dataset.slot)}});
+document.addEventListener('dblclick',e=>{const sl=e.target.closest('.slot');if(sl&&!e.target.closest('.slab,.sdate')){const m=curMount(P());if(m&&m.slots[sl.dataset.slot])openViewer(+sl.dataset.slot)}});
 document.addEventListener('input',e=>{
   const el=e.target,p=P();
   if(el.id==='q'){view.q=el.value;refreshList();return}
@@ -1728,6 +2000,44 @@ document.addEventListener('drop',e=>{
 });
 
 /* double-click the mount name or date to edit it in place */
+document.addEventListener('keydown',e=>{if((e.key==='c'||e.key==='C')&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&isMountTab()&&!$('.ov')&&!/^(INPUT|TEXTAREA|SELECT)$/.test((e.target&&e.target.tagName)||'')){const m=curMount(P()),ids=m?selFilms(m):[];if(ids.length===1){e.preventDefault();openCrop(ids[0])}}});
+/* ============ keyboard shortcuts + hover hints ============ */
+const IS_MAC=/Mac|iPhone|iPad/.test(navigator.platform||'');
+const MOD=IS_MAC?'⌘':'Ctrl';
+const KEYS_ACT={undo:MOD+'+Z',redo:MOD+'+Y','a-copy':MOD+'+C','a-crop':'C','a-rot':'R','a-flip':'H','a-flipv':'V','a-date':'D','a-view':'Enter','a-clear':'Delete',fs:'F'};
+const KEYS_V={close:'Esc',rot:'R',flip:'H',flipv:'V',zin:'+',zout:'-',crop:'C'};
+const KEYS_K={cancel:'Esc',ok:'Enter',rl:'[',rr:']',level:'L'};
+const keyOf=el=>{const a=el.closest('[data-act]'),v=el.closest('[data-v]'),k=el.closest('[data-k]');
+  if(el.closest('#cropper')&&k&&KEYS_K[k.dataset.k])return[k,KEYS_K[k.dataset.k]];
+  if(el.closest('#viewer')&&v&&KEYS_V[v.dataset.v])return[v,KEYS_V[v.dataset.v]];
+  if(a&&!el.closest('.ov')&&KEYS_ACT[a.dataset.act])return[a,KEYS_ACT[a.dataset.act]];return null};
+let kbTip=null,kbEl=null,kbT=null;
+function kbHide(){clearTimeout(kbT);if(kbTip){kbTip.remove();kbTip=null}if(kbEl){if(kbEl.dataset.ttl!=null){kbEl.title=kbEl.dataset.ttl;delete kbEl.dataset.ttl}kbEl=null}}
+document.addEventListener('mouseover',e=>{
+  const h=e.target.closest&&keyOf(e.target);if(!h){if(kbEl&&!(e.target.closest&&e.target.closest('button')===kbEl))kbHide();return}
+  const el=h[0];if(el===kbEl)return;kbHide();kbEl=el;
+  if(el.title){el.dataset.ttl=el.title;el.removeAttribute('title')}
+  const label=(el.dataset.ttl||'').replace(/\s*\((Ctrl|⌘)[^)]*\)\s*$/,'');
+  kbT=setTimeout(()=>{if(kbEl!==el||!el.isConnected)return;
+    const t=document.createElement('div');t.className='kbtip';t.innerHTML=(label?`<span>${esc(label)}</span>`:'')+`<kbd>${esc(h[1])}</kbd>`;document.body.appendChild(t);kbTip=t;
+    const r=el.getBoundingClientRect(),w=t.offsetWidth,hh=t.offsetHeight;
+    t.style.left=Math.max(4,Math.min(innerWidth-w-4,r.left+r.width/2-w/2))+'px';t.style.top=(r.bottom+6+hh>innerHeight?r.top-hh-6:r.bottom+6)+'px'},250)});
+document.addEventListener('mouseout',e=>{if(kbEl&&!(e.relatedTarget&&kbEl.contains(e.relatedTarget)))kbHide()});
+document.addEventListener('mousedown',kbHide,true);document.addEventListener('scroll',kbHide,true);
+document.addEventListener('keydown',e=>{
+  if(e.ctrlKey||e.metaKey||e.altKey||e.repeat)return;const t=e.target;if(typing(t)||(t.tagName==='INPUT'&&t.type!=='checkbox'&&t.type!=='range'))return;
+  const key=e.key.length===1?e.key.toLowerCase():e.key;
+  const go=sel=>{const b=$(sel);if(b&&!b.disabled){e.preventDefault();b.click();return true}return false};
+  const cr=$('#cropper');
+  if(cr){if(key==='Enter'&&t.tagName!=='BUTTON')go('#cropper [data-k=ok]');else if(key==='['||key===']'||key==='l'){e.preventDefault();go('#cropper [data-k='+(key==='['?'rl':key===']'?'rr':'level')+']')}return}
+  if($('#viewer')){const m={r:'rot',h:'flip',v:'flipv','+':'zin','=':'zin','-':'zout',c:'crop'}[key];if(m)go('#viewer [data-v='+m+']');return}
+  if($('.ov')||$('.ctx'))return;
+  if(view.page!=='patient'||!isMountTab()||!$('#mount'))return;
+  const m={r:'a-rot',h:'a-flip',v:'a-flipv',d:'a-date',f:'fs',Delete:'a-clear',Enter:'a-view'}[key];
+  if(m&&!(m==='a-view'&&t.tagName==='BUTTON'))go('[data-act='+m+']');
+});
+
+document.addEventListener('dblclick',e=>{const sd=e.target.closest&&e.target.closest('.sdate');if(sd){const sl=sd.closest('.slot'),m=curMount(P());if(sl&&m&&m.slots[sl.dataset.slot])dateModal([+sl.dataset.slot]);return}});
 document.addEventListener('dblclick',e=>{
   const t=e.target.closest&&e.target.closest('[data-edit]');if(!t||!t.closest('#xbar'))return;
   const p=P(),m=p&&curMount(p);if(!m)return;const k=t.dataset.edit;
