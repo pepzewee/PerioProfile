@@ -43,7 +43,7 @@ label.f>input,label.f>select,label.f>textarea{margin-top:3px;color:var(--tx);fon
 .ptbl{width:100%;border-collapse:collapse;font-size:13.5px}
 .ptbl th,.ptbl td{padding:7px 10px;text-align:left;border-bottom:1px solid var(--bd);white-space:nowrap}
 .ptbl thead th{background:#f1f5f7;font-weight:600;font-size:12.5px;position:sticky;top:0}
-.ptbl th.srt{cursor:pointer;user-select:none}.ptbl th.srt:hover{background:#e6eef0}
+.ptbl .syc{width:26px;text-align:center;padding-left:4px;padding-right:4px}.sy{font-weight:700;font-size:14px}.sy-ok{color:#0f9d6a}.sy-wait,.sy-busy{color:#d98a00}.sy-cloud{color:#3b82f6}.sy-err{color:#dc2626}.sy-off{color:#b3c0c5}.ptbl th.srt{cursor:pointer;user-select:none}.ptbl th.srt:hover{background:#e6eef0}
 .ptbl tbody tr{cursor:pointer}.ptbl tbody tr:hover{background:#f3f9f9}.ptbl tbody tr.on{background:#e3f3f4}
 .ptbl .ck{width:34px;text-align:center;padding:7px 4px}.ptbl .st{width:30px;text-align:center;padding:7px 2px}
 .ptbl .star{font-size:17px;color:#b6c3c9}.ptbl .star.on{color:#f59e0b}.ptbl .star:hover{color:#f59e0b}
@@ -244,13 +244,23 @@ const ORIGIN='https://pepzewee.github.io';
 const API='https://www.googleapis.com/drive/v3',UP='https://www.googleapis.com/upload/drive/v3';
 let tok=null,tokExp=0,busy=false,pending=false,timer=null,applying=false,status='',prog='',errMsg='';
 let meta={localMod:0,syncedMod:0,last:0};
-let remote={},inflight={},q=[],run_n=0,warned=false;
+let remote={},inflight={},q=[],run_n=0,warned=false,have=new Set();
 const rawSet=DB.set.bind(DB);
 const on=()=>{try{return localStorage.getItem('pp-gd')==='1'}catch(e){return false}};
 const valid=()=>!!tok&&Date.now()<tokExp-60000;
 function label(){if(!on())return '☁ Drive';if(busy)return '☁ '+(prog||'…');if(status==='err')return '☁ ⚠';if(!valid())return '☁ Sign in';return meta.localMod>meta.syncedMod?'☁ …':'☁ ✓'}
 function text(){if(!on())return 'Not connected.';if(busy)return 'Syncing… '+prog;if(status==='err')return 'Last sync failed: '+errMsg;if(!valid())return 'Connected earlier. Tap the ☁ button (top bar) to sign in and sync.';return meta.last?'Synced. Last sync '+new Date(meta.last).toLocaleString()+(meta.localMod>meta.syncedMod?' (changes waiting)':''):'Connected.'}
-function refresh(){const b=$('#gdb');if(b){b.textContent=label();b.title=text()}const e=$('#gdst');if(e)e.textContent=text()}
+function pstate(p){
+  if(!on())return 'off';if(status==='err')return 'err';
+  if(!meta.syncedMod||(typeof edOf==='function'?edOf(p):(p.updated||0))>meta.syncedMod||meta.localMod>meta.syncedMod&&busy)return busy?'busy':'wait';
+  if((p.images||[]).some(i=>!have.has(i.id)&&remote[i.id]))return 'cloud';
+  return 'ok';
+}
+const SY={ok:['✓','Synced with Google Drive'],wait:['↻','Waiting to sync'],busy:['⟳','Syncing…'],cloud:['☁','Synced. Its photos are on Google Drive and download when you open the patient'],err:['⚠','Last sync failed'],off:['·','Google Drive sync is off']};
+function icon(p){const s=pstate(p);return `<span class="sy sy-${s}" title="${esc(SY[s][1])}">${SY[s][0]}</span>`}
+async function scanLocal(){try{have=new Set(await DB.keys('img'))}catch(e){}}
+function paintList(){$$('[data-sy]').forEach(td=>{const p=S.patients.find(x=>x.id===td.dataset.sy);if(p)td.innerHTML=icon(p)})}
+function refresh(){paintList();const b=$('#gdb');if(b){b.textContent=label();b.title=text()}const e=$('#gdst');if(e)e.textContent=text()}
 function set(s,p,m){status=s;prog=p||'';if(m)errMsg=m;refresh()}
 let gisP=null;
 function loadGIS(){if(window.google&&google.accounts&&google.accounts.oauth2)return Promise.resolve();if(gisP)return gisP;gisP=new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.onload=()=>res();s.onerror=()=>{gisP=null;rej(new Error('Could not load Google sign-in (are you online?)'))};document.head.appendChild(s)});return gisP}
@@ -357,13 +367,13 @@ function fetchImg(id){
 }
 function schedule(){if(!on())return;clearTimeout(timer);timer=setTimeout(()=>sync(false),6000);refresh()}
 function markDirty(){meta.localMod=Date.now();rawSet('kv','gdmeta',meta);schedule()}
-DB.set=function(st,k,v){const r=rawSet(st,k,v);if(st==='kv'&&k==='state'&&!applying)markDirty();return r};
+DB.set=function(st,k,v){const r=rawSet(st,k,v);if(st==='kv'&&k==='state'&&!applying)markDirty();if(st==='img')have.add(k);return r};
 return{
   label,ui:refresh,
   preload(){loadGIS().catch(()=>{});setTimeout(refresh,0)},
-  async init(){const m=await DB.get('kv','gdmeta');if(m)Object.assign(meta,m);else if(S.patients.length)meta.localMod=Date.now();if(on())loadGIS().catch(()=>{})},
+  async init(){await scanLocal();const m=await DB.get('kv','gdmeta');if(m)Object.assign(meta,m);else if(S.patients.length)meta.localMod=Date.now();if(on())loadGIS().catch(()=>{})},
   headerClick(){if(!on())settingsModal();else sync(true)},
-  sync,fetchImg,
+  sync,fetchImg,icon,paintList,scanLocal,
   reload(){$$('img[data-img]').forEach(el=>{if(!el.getAttribute('src'))delete el.dataset.done});hydrate()},
   off(){try{if(tok&&window.google&&google.accounts)google.accounts.oauth2.revoke(tok)}catch(e){}tok=null;tokExp=0;try{localStorage.removeItem('pp-gd')}catch(e){}status='';clearTimeout(timer);refresh();toast('Disconnected from Google Drive')}
 };
@@ -623,8 +633,8 @@ function listCards(){
   const th=(k,t,cls='')=>`<th class="srt ${cls}" data-act="psort" data-k="${k}">${t}${plv.sort===k?(plv.dir>0?' ▲':' ▼'):''}</th>`;
   const bulk=n?`<div class="bulk"><b>${n} selected</b><button class="btn pri" data-act="pbulk-tag">🏷 Tags…</button><button class="btn" data-act="pbulk-html">Export .html</button><button class="btn" data-act="pbulk-star">★ Star</button><button class="btn" data-act="pbulk-unstar">☆ Unstar</button><button class="btn danger" data-act="pbulk-del">Delete</button><span class="sp"></span><button class="btn" data-act="pbulk-clear">Clear selection</button></div>`:'';
   const rows=ps.map(p=>{const on=plv.sel.includes(p.id);
-    return `<tr class="${on?'on':''}" data-act="open" data-id="${p.id}"><td class="ck" data-act="psel" data-id="${p.id}"><input type="checkbox" ${on?'checked':''} tabindex="-1"></td><td class="st" data-act="pstar" data-id="${p.id}"><span class="star ${p.star?'on':''}" title="${p.star?'Unstar':'Star'}">${p.star?'★':'☆'}</span></td><td><b>${esc(pname(p))}</b></td><td>${esc(p.hn||'')}</td><td>${esc(p.clinic||'')}</td><td class="muted" title="Date added: ${new Date(tsOf(p)).toLocaleString()}">${dOf(tsOf(p))}</td><td class="muted" title="Last updated: ${new Date(edOf(p)).toLocaleString()}">${dOf(edOf(p))}</td><td>${tagChips(p)}</td></tr>`}).join('');
-  return `${bulk}<div class="card" style="padding:0;overflow:auto"><table class="ptbl"><thead><tr><th class="ck" data-act="psel-all"><input type="checkbox" ${allSel?'checked':''} tabindex="-1" title="Select all shown"></th><th class="st"></th>${th('name','Name')}${th('hn','HN')}${th('clinic','Clinic')}${th('added','Date added')}${th('edited','Last updated')}<th>Tags</th></tr></thead><tbody>${rows||`<tr><td colspan="8" class="empty">No match.</td></tr>`}</tbody></table></div><div class="muted" style="font-size:12px;margin-top:6px">${ps.length} of ${S.patients.length} patient${S.patients.length===1?'':'s'}</div>`;
+    return `<tr class="${on?'on':''}" data-act="open" data-id="${p.id}"><td class="ck" data-act="psel" data-id="${p.id}"><input type="checkbox" ${on?'checked':''} tabindex="-1"></td><td class="st" data-act="pstar" data-id="${p.id}"><span class="star ${p.star?'on':''}" title="${p.star?'Unstar':'Star'}">${p.star?'★':'☆'}</span></td><td class="syc" data-sy="${p.id}">${GD.icon(p)}</td><td><b>${esc(pname(p))}</b></td><td>${esc(p.hn||'')}</td><td>${esc(p.clinic||'')}</td><td class="muted" title="Date added: ${new Date(tsOf(p)).toLocaleString()}">${dOf(tsOf(p))}</td><td class="muted" title="Last updated: ${new Date(edOf(p)).toLocaleString()}">${dOf(edOf(p))}</td><td>${tagChips(p)}</td></tr>`}).join('');
+  return `${bulk}<div class="card" style="padding:0;overflow:auto"><table class="ptbl"><thead><tr><th class="ck" data-act="psel-all"><input type="checkbox" ${allSel?'checked':''} tabindex="-1" title="Select all shown"></th><th class="st"></th><th class="syc" title="Google Drive sync status">☁</th>${th('name','Name')}${th('hn','HN')}${th('clinic','Clinic')}${th('added','Date added')}${th('edited','Last updated')}<th>Tags</th></tr></thead><tbody>${rows||`<tr><td colspan="8" class="empty">No match.</td></tr>`}</tbody></table></div><div class="muted" style="font-size:12px;margin-top:6px">${ps.length} of ${S.patients.length} patient${S.patients.length===1?'':'s'}</div>`;
 }
 /* ============ add / remove tags on all selected patients at once ============ */
 function bulkTagModal(){
@@ -652,7 +662,7 @@ function bulkTagModal(){
     closeModal();save();refreshList();toast('Tags updated for '+ps.length+' patient'+(ps.length===1?'':'s'));
   });
 }
-function refreshList(){const e=$('#plist');if(e)e.innerHTML=listCards();const tw=$('#tagfw');if(tw)tw.innerHTML=tagFilter();const b=$('#pstarf');if(b)b.classList.toggle('pri',plv.star)}
+function refreshList(){const e=$('#plist');if(e){e.innerHTML=listCards();GD.scanLocal().then(()=>GD.paintList())}const tw=$('#tagfw');if(tw)tw.innerHTML=tagFilter();const b=$('#pstarf');if(b)b.classList.toggle('pri',plv.star)}
 
 /* ============ patient shell ============ */
 function patientView(){
@@ -1665,14 +1675,14 @@ function exportMountsDialog(pref){
     <h3 style="margin:10px 0 2px">Show</h3>
     <div style="columns:2;column-gap:18px">${ck('eo-frame','Frame around each image',true)}${ck('eo-blank','Blank frames (empty slots)',!m0.hideBlank)}${ck('eo-dates','Dates on images',m0.showDates!==false)}${ck('eo-labels','Labels',m0.showLabels!==false)}${ck('eo-pt','Patient name, HN, clinic',true)}${ck('eo-title','Mount name and date',true)}</div>
     <label class="f" style="margin-top:8px">Page shape<select id="eo-shape"><option value="a4">A4 landscape</option><option value="wide">Wide screen (16:9)</option></select></label>
-    <div class="btns"><button class="btn" data-x="0">Cancel</button><button class="btn ${pref==='png'?'pri':''}" data-f="png">PNG</button><button class="btn" data-f="jpeg">JPEG</button><button class="btn ${pref==='pdf'?'pri':''}" data-f="pdf">PDF</button></div>`,true);
+    <div class="btns"><button class="btn" data-x="0">Cancel</button><button class="btn ${pref==='png'?'pri':''}" data-f="png">PNG</button><button class="btn" data-f="jpeg">JPEG</button><button class="btn ${pref==='pdf'?'pri':''}" data-f="pdf">PDF</button><button class="btn" data-f="pptx" title="Editable PowerPoint slides, one per mount">PowerPoint</button></div>`,true);
   d.addEventListener('click',e=>{
     const a=e.target.closest('[data-all]');if(a){e.preventDefault();$$('[data-em]',d).forEach(c=>c.checked=a.dataset.all==='1');return}
     if(e.target.closest('[data-x]')){closeModal();return}
     const b=e.target.closest('[data-f]');if(!b)return;
     const ids=$$('[data-em]:checked',d).map(c=>c.dataset.em);if(!ids.length){toast('Tick at least one mount');return}
     const o={frame:$('#eo-frame',d).checked,blank:$('#eo-blank',d).checked,dates:$('#eo-dates',d).checked,labels:$('#eo-labels',d).checked,patient:$('#eo-pt',d).checked,title:$('#eo-title',d).checked,wide:$('#eo-shape',d).value==='wide'};
-    closeModal();runMountExport(b.dataset.f,ids,o);
+    closeModal();if(b.dataset.f==='pptx')runPptExport(ids,o);else runMountExport(b.dataset.f,ids,o);
   });
 }
 async function mountScreenPage(doc,p,m,W,H,o){
@@ -1732,6 +1742,58 @@ async function runMountExport(fmt,ids,o){
       setSaved(ok?(ms.length>1?ms.length+' images exported':'Image exported'):'Export failed');
     }
   }catch(e){setSaved('');msg('Could not build the export: '+(e&&e.message||e))}
+}
+/* ============ PowerPoint (.pptx) export: one editable slide per mount ============ */
+let pptLib=null;
+function loadPptx(){
+  if(window.PptxGenJS)return Promise.resolve();
+  if(!pptLib)pptLib=new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js';s.onload=res;s.onerror=()=>{pptLib=null;rej(new Error('load'))};document.head.appendChild(s)});
+  return pptLib;
+}
+async function mountPptSlide(pptx,p,m,W,H,o){
+  const sl=pptx.addSlide();sl.background={color:'0B0F12'};
+  const IN=v=>v/25.4,f=W/297,hx=a=>a.map(v=>v.toString(16).padStart(2,'0')).join('').toUpperCase();
+  const tx=(str,x,y,w,h,size,opt)=>{if(str==null||str==='')return;sl.addText(String(str),Object.assign({x:IN(x),y:IN(y),w:IN(w),h:IN(h),fontSize:Math.round(size*f*10)/10,fontFace:'Calibri',margin:0,valign:'middle',color:'FFFFFF',fit:'shrink',wrap:false},opt||{}))};
+  const mg=5*f;let y=mg;
+  if(o.patient){const clinic=p.clinic||S.settings.clinic||'';
+    tx(pname(p),mg+1,y,W*.5,7*f,13,{bold:true});
+    const sub=[p.hn?'HN '+p.hn:'',clinic?'Clinic: '+clinic:''].filter(Boolean).join('   ·   ');tx(sub,mg+1,y+7.5*f,W*.5,5*f,8.5,{color:'AABEC6'})}
+  if(o.title){tx(m.name||TPL[m.tpl]||'',W-mg-1-W*.45,y,W*.45,7*f,14,{bold:true,align:'right'});tx(m.date,W-mg-1-W*.45,y+7.5*f,W*.45,5*f,9,{align:'right',color:'BECDD2'})}
+  if(o.patient||o.title)y+=15*f;
+  const rows=rowsFor(p,m),max=Math.max(...rows.map(r=>r.length)),gap=m.stitch?0:2*f,aw=W-2*mg,ah=H-y-mg;
+  const clampN=(v,a,b)=>Math.max(a,Math.min(b,v));
+  const drawCell=async(x,yy,w,h,idx,def)=>{
+    const s=m.slots[idx],lab=slotLab(m,s,idx,def);
+    if(s){const ar=slotAr(p,m,idx,def),bw=ar>=w/h?w:h*ar,bh=bw/ar,bx=x+(w-bw)/2,by=yy+(h-bh)/2;
+      try{const dd=await slotJpeg(s,bw*.7,bh*.7,false);if(dd)sl.addImage({data:dd.replace(/^data:/,''),x:IN(bx),y:IN(by),w:IN(bw),h:IN(bh),line:o.frame?{color:'5F737D',width:.75}:undefined})}catch(e){}
+      const im=p.images.find(i=>i.id===s.img);
+      if(im&&o.dates)tx(im.date,bx+1.4,by+1,bw-3,clampN(bw*.07,3.2,6)+1,clampN(bw*.07*2.83,6,11),{color:'96D8D2',bold:true,align:'left'});
+      if(o.labels&&lab)tx(lab,bx+1.4,by+bh-clampN(bw*.09,3,6)-1.5,bw-3,clampN(bw*.09,3,6)+.5,clampN(bw*.09*2.83,6.5,13),{color:'EBF3F5',bold:true,align:'left'});
+    }else if(o.blank){sl.addShape(pptx.ShapeType.rect,{x:IN(x),y:IN(yy),w:IN(w),h:IN(h),fill:{color:'000000'},line:{color:'2D3C46',width:.75}})}
+  };
+  const ft=freeT(m);
+  if(ft){const rt=ft.W/ft.H,cw=Math.min(aw,ah*rt),ch=cw/rt,x0=mg+(aw-cw)/2;let i=0;
+    for(const def of rows[0]){const fr=def.free;await drawCell(x0+fr.x/100*cw,y+fr.y/100*ch,fr.w/100*cw,fr.h/100*ch,i,def);i++}return}
+  const cellAr=def=>{const q=def.a.split('/').map(Number);return q[0]/q[1]};
+  const geo=rows.map(r=>{const w=(aw*(r.length/max)-gap*(r.length-1))/r.length,hs=r.map(def=>w/cellAr(def));return{n:r.length,w,hs,h:Math.max(...hs)}});
+  const tot=geo.reduce((a,g)=>a+g.h,0)+gap*(geo.length-1),k=Math.min(1,ah/tot);let idx=0;
+  for(let ri=0;ri<rows.length;ri++){const g=geo[ri],w=g.w*k,rw=w*g.n+gap*(g.n-1),x0=mg+(aw-rw)/2;
+    for(let ci=0;ci<g.n;ci++){await drawCell(x0+ci*(w+gap),y,w,g.hs[ci]*k,idx,rows[ri][ci]);idx++}
+    y+=g.h*k+gap}
+}
+async function runPptExport(ids,o){
+  const p=P();if(!p)return;const ms=ids.map(id=>p.mounts.find(m=>m.id===id)).filter(Boolean);if(!ms.length)return;
+  const msg=t=>modal(`<p style="margin-top:0">${esc(t)}</p><div class="btns"><button class="btn pri" onclick="closeModal()">OK</button></div>`);
+  try{
+    setSaved('Building PowerPoint…');
+    try{await loadPptx()}catch(e){setSaved('');return msg('The PowerPoint library could not be loaded. This export needs an internet connection.')}
+    const W=338.67,H=190.5,pptx=new window.PptxGenJS();pptx.defineLayout({name:'PP169',width:W/25.4,height:H/25.4});pptx.layout='PP169';
+    pptx.title='PerioProfile — '+pname(p);pptx.author='PerioProfile';
+    for(let i=0;i<ms.length;i++){setSaved('Building slide '+(i+1)+'/'+ms.length+'…');await mountPptSlide(pptx,p,ms[i],W,H,o)}
+    const blob=await pptx.write({outputType:'blob'});
+    const ok=await saveFile(`perioprofile-${safeName(p.hn||pname(p))}-${ms.length===1?safeName(ms[0].name||TPL[ms[0].tpl]):ms.length+'-mounts'}-${today()}.pptx`,blob);
+    setSaved(ok?'PowerPoint exported':'Export failed');
+  }catch(e){setSaved('');msg('Could not build the PowerPoint: '+(e&&e.message||e))}
 }
 async function exportImage(fmt){
   const p=P();if(!p)return;const tab=view.tab==='photo'?'xray':view.tab;
