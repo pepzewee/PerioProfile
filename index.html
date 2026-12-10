@@ -1593,20 +1593,20 @@ function pdfPerio(doc,p,ch,W,H){
   });
   T(doc,'PD = probing depth (mm), Rec = recession (+) / overgrowth (-), CAL = PD + Rec, BOP = bleeding on probing, PI = plaque. Sites per tooth shown left to right as on the screen chart.',10,y+1,7,{color:[110,125,135]});
 }
-async function slotJpeg(s,w,h,asCanvas){
+async function slotJpeg(s,w,h,asCanvas,hq){
   const u=await getImg(s.img);if(!u)return null;
   const im=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=u});
-  const k=Math.min(15,2400/Math.max(w,h)),cw=Math.round(w*k),ch=Math.round(h*k),c=document.createElement('canvas');c.width=cw;c.height=ch;
+  const k=hq?2400/Math.max(w,h):Math.min(15,2400/Math.max(w,h)),cw=Math.round(w*k),ch=Math.round(h*k),c=document.createElement('canvas');c.width=cw;c.height=ch;
   const x=c.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,cw,ch);
   {const a=+s.ang||0,o=cropOri(s);if(a&&o){const r=rotOf(s),sw=r%180!==0,Wn=im.naturalWidth,Hn=im.naturalHeight,Wo=sw?Hn:Wn,Ho=sw?Wn:Hn,sc=Math.min(cw/(o[2]*Wo),ch/(o[3]*Ho));
     x.save();x.translate(cw/2,ch/2);x.rotate(a*Math.PI/180);x.translate((.5-(o[0]+o[2]/2))*Wo*sc,(.5-(o[1]+o[3]/2))*Ho*sc);x.scale(s.flip?-1:1,s.flipv?-1:1);x.rotate(r*Math.PI/180);
     try{x.filter=`brightness(${s.br||100}%) contrast(${s.ct||100}%) invert(${s.inv?1:0})`}catch(e){}
-    x.drawImage(im,-Wn*sc/2,-Hn*sc/2,Wn*sc,Hn*sc);x.restore();return asCanvas?c:c.toDataURL('image/jpeg',.9)}}
+    x.drawImage(im,-Wn*sc/2,-Hn*sc/2,Wn*sc,Hn*sc);x.restore();return asCanvas?c:c.toDataURL('image/jpeg',hq?.97:.9)}}
   const r=((s.rot||0)%360+360)%360,sw=r%180!==0,cr=cropRect(s)||{x:0,y:0,w:1,h:1},sx=cr.x*im.naturalWidth,sy=cr.y*im.naturalHeight,sW=cr.w*im.naturalWidth,sH=cr.h*im.naturalHeight,bw=sw?ch:cw,bh=sw?cw:ch,sc=Math.min(bw/sW,bh/sH);
   x.save();x.translate(cw/2,ch/2);x.scale(s.flip?-1:1,s.flipv?-1:1);x.rotate(r*Math.PI/180);
   try{x.filter=`brightness(${s.br||100}%) contrast(${s.ct||100}%) invert(${s.inv?1:0})`}catch(e){}
   x.drawImage(im,sx,sy,sW,sH,-sW*sc/2,-sH*sc/2,sW*sc,sH*sc);x.restore();
-  return asCanvas?c:c.toDataURL('image/jpeg',.9);
+  return asCanvas?c:c.toDataURL('image/jpeg',hq?.97:.9);
 }
 async function pdfMount(doc,p,m,W,H){
   let y=pdfHead(doc,p,(mkind(m)==='photo'?'Photographs':'Radiographs')+'  ·  '+m.date,W);
@@ -1700,7 +1700,7 @@ async function mountScreenPage(doc,p,m,W,H,o){
     const s=m.slots[idx],lab=slotLab(m,s,idx,def);
     if(s){const ar=slotAr(p,m,idx,def),bw=ar>=w/h?w:h*ar,bh=bw/ar,bx=x+(w-bw)/2,by=yy+(h-bh)/2;
       doc.setFillColor(0,0,0);doc.rect(bx,by,bw,bh,'F');
-      try{const dd=await slotJpeg(s,bw,bh,doc.isCanvas);if(dd)doc.addImage(dd,'JPEG',bx,by,bw,bh)}catch(e){}
+      try{const dd=await slotJpeg(s,bw,bh,doc.isCanvas,!doc.isCanvas);if(dd)doc.addImage(dd,'JPEG',bx,by,bw,bh)}catch(e){}
       if(o.frame){doc.setDrawColor(95,115,125);doc.setLineWidth(.25);doc.rect(bx,by,bw,bh,'S')}
       const im=p.images.find(i=>i.id===s.img);
       if(im&&o.dates)shadow(im.date,bx+1.4,by+clampN(bw*.07,3.2,6),clampN(bw*.07*2.83,6,11),{color:[150,216,210]});
@@ -1765,7 +1765,7 @@ async function mountPptSlide(pptx,p,m,W,H,o){
   const drawCell=async(x,yy,w,h,idx,def)=>{
     const s=m.slots[idx],lab=slotLab(m,s,idx,def);
     if(s){const ar=slotAr(p,m,idx,def),bw=ar>=w/h?w:h*ar,bh=bw/ar,bx=x+(w-bw)/2,by=yy+(h-bh)/2;
-      try{const dd=await slotJpeg(s,bw*.7,bh*.7,false);if(dd)sl.addImage({data:dd.replace(/^data:/,''),x:IN(bx),y:IN(by),w:IN(bw),h:IN(bh),line:o.frame?{color:'5F737D',width:.75}:undefined})}catch(e){}
+      try{const dd=await slotJpeg(s,bw,bh,false,true);if(dd)sl.addImage({data:dd.replace(/^data:/,''),x:IN(bx),y:IN(by),w:IN(bw),h:IN(bh),line:o.frame?{color:'5F737D',width:.75}:undefined})}catch(e){}
       const im=p.images.find(i=>i.id===s.img);
       if(im&&o.dates)tx(im.date,bx+1.4,by+1,bw-3,clampN(bw*.07,3.2,6)+1,clampN(bw*.07*2.83,6,11),{color:'96D8D2',bold:true,align:'left'});
       if(o.labels&&lab)tx(lab,bx+1.4,by+bh-clampN(bw*.09,3,6)-1.5,bw-3,clampN(bw*.09,3,6)+.5,clampN(bw*.09*2.83,6.5,13),{color:'EBF3F5',bold:true,align:'left'});
