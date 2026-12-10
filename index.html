@@ -264,13 +264,15 @@ function refresh(){paintList();const b=$('#gdb');if(b){b.textContent=label();b.t
 function set(s,p,m){status=s;prog=p||'';if(m)errMsg=m;refresh()}
 let gisP=null;
 function loadGIS(){if(window.google&&google.accounts&&google.accounts.oauth2)return Promise.resolve();if(gisP)return gisP;gisP=new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.onload=()=>res();s.onerror=()=>{gisP=null;rej(new Error('Could not load Google sign-in (are you online?)'))};document.head.appendChild(s)});return gisP}
-function getToken(){
-  if(valid())return Promise.resolve(tok);
+let refT=null,silentFail=0,warnedSign=false;
+function armRefresh(){clearTimeout(refT);refT=setTimeout(()=>{if(!on())return;getToken(true,true).then(()=>{refresh();if(meta.localMod>meta.syncedMod)schedule()}).catch(()=>refresh())},Math.max(30000,tokExp-Date.now()-300000))}
+function getToken(silent,force){
+  if(!force&&valid())return Promise.resolve(tok);
   return loadGIS().then(()=>new Promise((res,rej)=>{
     const c=google.accounts.oauth2.initTokenClient({client_id:CID,scope:SCOPE,
-      callback:r=>{if(r.error)return rej(new Error(r.error_description||r.error));tok=r.access_token;tokExp=Date.now()+(+r.expires_in||3600)*1000;res(tok)},
+      callback:r=>{if(r.error)return rej(new Error(r.error_description||r.error));tok=r.access_token;tokExp=Date.now()+(+r.expires_in||3600)*1000;warnedSign=false;armRefresh();res(tok)},
       error_callback:e=>rej(new Error('Sign-in was cancelled or blocked ('+((e&&e.type)||'error')+'). Allow pop-ups for this site and try again.'))});
-    c.requestAccessToken();
+    c.requestAccessToken(silent?{prompt:'none'}:{});
   }));
 }
 async function api(url,opt){
@@ -338,7 +340,11 @@ async function sync(interactive){
   if(busy){pending=true;return}
   if(storage!=='idb'){if(interactive)toast('Storage is unavailable here');return}
   if(location.origin!==ORIGIN){if(interactive)modal(`<p style="margin-top:0">Google Drive sync only works from <b>${ORIGIN}/PerioProfile/</b>.</p><div class="btns"><button class="btn pri" onclick="closeModal()">OK</button></div>`);return}
-  if(!valid()&&!interactive){refresh();return}
+  if(!on()&&!interactive)return;
+  if(!valid()&&!interactive){
+    if(Date.now()-silentFail<300000){refresh();return}
+    try{await getToken(true)}catch(e){silentFail=Date.now();refresh();if(!warnedSign){warnedSign=true;toast('Edits are saved on this device. Tap ☁ to sign in and sync.')}return}
+  }
   clearTimeout(timer);busy=true;set('busy','…');
   try{
     await getToken();
@@ -365,7 +371,7 @@ function fetchImg(id){
   const pr=new Promise(res=>{q.push({id,res});pump()}).then(v=>{delete inflight[id];return v});
   inflight[id]=pr;return pr;
 }
-function schedule(){if(!on())return;clearTimeout(timer);timer=setTimeout(()=>sync(false),6000);refresh()}
+function schedule(){if(!on())return;clearTimeout(timer);timer=setTimeout(()=>sync(false),3000);refresh()}
 function markDirty(){meta.localMod=Date.now();rawSet('kv','gdmeta',meta);schedule()}
 DB.set=function(st,k,v){const r=rawSet(st,k,v);if(st==='kv'&&k==='state'&&!applying)markDirty();if(st==='img')have.add(k);return r};
 return{
@@ -373,6 +379,15 @@ return{
   preload(){loadGIS().catch(()=>{});setTimeout(refresh,0)},
   async init(){await scanLocal();const m=await DB.get('kv','gdmeta');if(m)Object.assign(meta,m);else if(S.patients.length)meta.localMod=Date.now();if(on())loadGIS().catch(()=>{})},
   headerClick(){if(!on())settingsModal();else sync(true)},
+  /* shown when the app opens: sign in first so the patient list is current before work starts */
+  gate(){
+    if(!on()||valid()||storage!=='idb'||location.origin!==ORIGIN)return;
+    getToken(true).then(()=>sync(false)).catch(()=>{
+      const d=modal(`<h2>Sign in to Google Drive</h2><p style="margin-top:0">Sign in before you start so your patients are up to date on this device, and your edits sync automatically.</p><div class="btns"><button class="btn" data-g="off">Work offline</button><button class="btn pri" data-g="in">Sign in &amp; sync</button></div>`);
+      d.addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(!b)return;closeModal();if(b.dataset.g==='in')sync(true)});
+    });
+  },
+  wake(){if(on()&&meta.localMod>meta.syncedMod)schedule()},
   sync,fetchImg,icon,paintList,scanLocal,
   reload(){$$('img[data-img]').forEach(el=>{if(!el.getAttribute('src'))delete el.dataset.done});hydrate()},
   off(){try{if(tok&&window.google&&google.accounts)google.accounts.oauth2.revoke(tok)}catch(e){}tok=null;tokExp=0;try{localStorage.removeItem('pp-gd')}catch(e){}status='';clearTimeout(timer);refresh();toast('Disconnected from Google Drive')}
@@ -2176,6 +2191,8 @@ document.addEventListener('dblclick',e=>{
         if(c==='m')await loadEmbedded('merge');else if(c==='r')await loadEmbedded('replace');else await DB.set('kv','embedSeen',j.exported||'x')}}}
   await GD.init();histInit();if(ok)gcImages();
   render();
+  setTimeout(()=>GD.gate(),400);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)GD.wake()});window.addEventListener('online',()=>GD.wake());
 })();
 </script>
 </body>
