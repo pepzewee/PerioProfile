@@ -313,7 +313,7 @@ async function run(){
   const lDirty=meta.localMod>meta.syncedMod,rNew=!!rdoc&&rdoc.mod>meta.syncedMod;
   let dir='none';
   if(!rdoc){dir=(S.patients.length||lDirty)?'up':'none'}
-  else if(lDirty&&rNew){dir=await conflict(rdoc)}
+  else if(lDirty&&rNew){dir=rdoc.mod>meta.localMod?'down':'up'}   /* both changed: the most recent change wins, no question asked */
   else if(lDirty)dir='up';
   else if(rNew)dir='down';
   if(dir==='cancel')return false;
