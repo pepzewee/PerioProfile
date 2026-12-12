@@ -962,7 +962,7 @@ function tplIcon(k,m){
   return `<svg viewBox="0 0 ${W} ${H}" width="34" height="22">${s}</svg>`;
 }
 function mountBarHtml(p,m){
-  return `<select data-act="pick-mount" title="Jump to mount" style="max-width:104px">${mountsSorted(p).map(x=>`<option value="${x.id}" ${m&&x.id===m.id?'selected':''}>${esc(x.date)} – ${esc(x.name||TPL[x.tpl])}</option>`).join('')}</select>${tplBtns(m)}<label class="inv" title="Show dates on ${FW()}s"><input type="checkbox" data-mshow="dates" ${m.showDates!==false?'checked':''}> Dates</label><label class="inv" title="Show the empty frames"><input type="checkbox" data-mshow="blank" ${m.hideBlank?'':'checked'}> Blanks</label><label class="inv" title="Stitch the frames together: remove the gaps to maximise the picture area"><input type="checkbox" data-mshow="stitch" ${m.stitch?'checked':''}> Stitch</label><label class="inv" title="Show labels on ${FW()}s"><input type="checkbox" data-mshow="labels" ${m.showLabels!==false?'checked':''}> Labels</label>${mkind(m)==='photo'&&!freeT(m)?`<select data-cell title="Frame shape" style="max-width:64px"><option value="4/3" ${PAR(m)==='4/3'?'selected':''}>4 : 3</option><option value="1/1" ${PAR(m)==='1/1'?'selected':''}>1 : 1</option></select>`:''}<span class="sp"></span><button class="btn" data-act="undo" title="Undo (Ctrl+Z)" ${hist.u.length?'':'disabled'}>↶</button><button class="btn" data-act="redo" title="Redo (Ctrl+Shift+Z)" ${hist.r.length?'':'disabled'}>↷</button><button class="btn pri" data-act="new-mount" title="Create a new mount">+ New</button><button class="btn" data-act="upload" title="Add images">＋ Add</button><button class="btn" data-act="paste-btn" title="Paste an image from the clipboard (Ctrl+V)">Paste</button><button class="btn" data-act="gphotos" title="How to add pictures from Google Photos">Google Photos</button><button class="btn" data-act="redate" title="Pick the original files to read the date taken from their metadata (matched by file name)">📅 Dates from files…</button><button class="btn" data-act="pdf" title="Export PDF">PDF</button><button class="btn" data-act="img" title="Export image (PNG/JPEG)">Image</button><button class="btn danger" data-act="del-mount" title="Delete this mount">Delete</button>`;
+  return `<select data-act="pick-mount" title="Jump to mount" style="max-width:104px">${mountsSorted(p).map(x=>`<option value="${x.id}" ${m&&x.id===m.id?'selected':''}>${esc(x.date)} – ${esc(x.name||TPL[x.tpl])}</option>`).join('')}</select>${tplBtns(m)}<label class="inv" title="Show dates on ${FW()}s"><input type="checkbox" data-mshow="dates" ${m.showDates!==false?'checked':''}> Dates</label><label class="inv" title="Show the empty frames"><input type="checkbox" data-mshow="blank" ${m.hideBlank?'':'checked'}> Blanks</label><label class="inv" title="Stitch the frames together: remove the gaps to maximise the picture area"><input type="checkbox" data-mshow="stitch" ${m.stitch?'checked':''}> Stitch</label><label class="inv" title="Show labels on ${FW()}s"><input type="checkbox" data-mshow="labels" ${m.showLabels!==false?'checked':''}> Labels</label>${mkind(m)==='photo'&&!freeT(m)?`<select data-cell title="Frame shape" style="max-width:64px"><option value="4/3" ${PAR(m)==='4/3'?'selected':''}>4 : 3</option><option value="1/1" ${PAR(m)==='1/1'?'selected':''}>1 : 1</option></select>`:''}<span class="sp"></span><button class="btn" data-act="undo" title="Undo (Ctrl+Z)" ${hist.u.length?'':'disabled'}>↶</button><button class="btn" data-act="redo" title="Redo (Ctrl+Shift+Z)" ${hist.r.length?'':'disabled'}>↷</button><button class="btn pri" data-act="new-mount" title="Create a new mount">+ New</button><button class="btn" data-act="upload" title="Add images">＋ Add</button><button class="btn" data-act="paste-btn" title="Paste an image from the clipboard (Ctrl+V)">Paste</button><button class="btn" data-act="gphotos" title="How to add pictures from Google Photos">Google Photos</button><button class="btn" data-act="redate" title="Pick the original files to read the date taken from their metadata (matched by file name)">📅 Dates from files…</button><button class="btn" data-act="exp" title="Export as PDF, PowerPoint, image or .html">Export…</button><button class="btn danger" data-act="del-mount" title="Delete this mount">Delete</button>`;
 }
 function tplBtns(m){
   return `<span class="tpls">${tplKeys().map(k=>[k,TPL[k]]).map(([k,nm])=>`<button class="tb ${m.tpl===k?'on':''}" data-act="tpl" data-v="${k}" title="${esc(nm)}">${tplIcon(k,m)}</button>`).join('')}<button class="tb" data-act="tpl-design" title="Design your own layout…" style="font-size:15px;line-height:1;padding:3px 7px">✎</button></span>${m.tpl==='custom'?`<span class="row" style="gap:4px;flex-wrap:nowrap"><input type="number" class="mini" min="1" max="10" data-mgrid="cols" value="${m.cols}" title="Columns"><span class="muted">×</span><input type="number" class="mini" min="1" max="8" data-mgrid="rows" value="${m.rows}" title="Rows"></span>`:''}`;
@@ -1706,29 +1706,46 @@ function CanvasDoc(W,H){
 }
 /* ============ export mounts (PDF / image): same look as the full-screen view ============ */
 const safeName=s=>String(s||'').replace(/[^\p{L}\p{N} ._-]+/gu,'').trim().slice(0,60)||'mount';
-function exportMountsDialog(pref){
+function exportMountsDialog(){
   const p=P();if(!p)return;
-  const msg=t=>modal(`<p style="margin-top:0">${esc(t)}</p><div class="btns"><button class="btn pri" onclick="closeModal()">OK</button></div>`);
-  if(!p.mounts.length)return msg('Create a mount first, then export it.');
-  const cur=curMount(p),m0=cur||p.mounts[0];
+  const sv=S.settings.exp||{};
+  const cur=curMount(p),m0=cur||p.mounts[0]||{};
+  const FM=[['pdf','PDF'],['pptx','PowerPoint'],['png','PNG image'],['jpeg','JPEG image'],['html','.html file']];
   const kinds=[['photo','Photographs'],['xray','Radiographs']];if(curKind()==='xray')kinds.reverse();
   const rows=kinds.map(([k,t])=>{const l=p.mounts.filter(m=>mkind(m)===k).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
-    return l.length?`<div class="muted" style="font-size:12px;margin:8px 0 2px;font-weight:600">${t}</div>`+l.map(m=>{const n=Object.keys(m.slots).length;return `<label style="display:flex;gap:8px;align-items:center;padding:3px 0"><input type="checkbox" data-em="${m.id}" ${cur&&m.id===cur.id?'checked':''}> <b>${esc(m.name||TPL[m.tpl]||'Mount')}</b> <span class="muted">${esc(m.date)} · ${n} image${n===1?'':'s'}</span></label>`}).join(''):''}).join('');
+    return l.length?`<div class="muted" style="font-size:12px;margin:8px 0 2px;font-weight:600">${t}</div>`+l.map(m=>{const n=Object.keys(m.slots).length;return `<label style="display:flex;gap:8px;align-items:center;padding:3px 0"><input type="checkbox" data-em="${m.id}" ${cur&&m.id===cur.id?'checked':''}> <b>${esc(m.name||TPL[m.tpl]||'Mount')}</b> <span class="muted">${esc(m.date)} · ${n} image${n===1?'':'s'}</span></label>`}).join(''):''}).join('')||'<p class="muted" style="margin:6px 0">No mounts yet.</p>';
+  const v=(k,def)=>sv[k]!==undefined?sv[k]:def;
   const ck=(id,t,on)=>`<label style="display:flex;gap:8px;align-items:center;padding:3px 0"><input type="checkbox" id="${id}" ${on?'checked':''}> ${t}</label>`;
-  const d=modal(`<h2>Export mounts</h2><p class="muted" style="margin-top:0">Exports look like the full-screen view: dark background, no menu.</p>
-    <h3 style="margin:8px 0 2px">Mounts to export</h3><div style="max-height:200px;overflow:auto;border:1px solid var(--bd);border-radius:8px;padding:4px 10px">${rows}</div>
-    <div class="row" style="margin-top:6px"><a href="#" data-all="1">Select all</a><a href="#" data-all="0" style="margin-left:12px">Select none</a></div>
-    <h3 style="margin:10px 0 2px">Show</h3>
-    <div style="columns:2;column-gap:18px">${ck('eo-frame','Frame around each image',true)}${ck('eo-blank','Blank frames (empty slots)',!m0.hideBlank)}${ck('eo-dates','Dates on images',m0.showDates!==false)}${ck('eo-labels','Labels',m0.showLabels!==false)}${ck('eo-pt','Patient name, HN, clinic',true)}${ck('eo-title','Mount name and date',true)}</div>
-    <label class="f" style="margin-top:8px">Page shape<select id="eo-shape"><option value="a4">A4 landscape</option><option value="wide">Wide screen (16:9)</option></select></label>
-    <div class="btns"><button class="btn" data-x="0">Cancel</button><button class="btn ${pref==='png'?'pri':''}" data-f="png">PNG</button><button class="btn" data-f="jpeg">JPEG</button><button class="btn ${pref==='pdf'?'pri':''}" data-f="pdf">PDF</button><button class="btn" data-f="pptx" title="Editable PowerPoint slides, one per mount">PowerPoint</button></div>`,true);
+  let fmt=FM.some(f=>f[0]===sv.fmt)?sv.fmt:'pdf';
+  const d=modal(`<h2>Export</h2>
+    <div class="row" id="ex-fm" style="gap:6px;flex-wrap:wrap;margin:2px 0 8px">${FM.map(([k,t])=>`<button class="btn ${k===fmt?'pri':''}" data-fm="${k}">${t}</button>`).join('')}</div>
+    <div id="ex-mounts">
+      <h3 style="margin:6px 0 2px">Mounts to export</h3><div style="max-height:190px;overflow:auto;border:1px solid var(--bd);border-radius:8px;padding:4px 10px">${rows}</div>
+      <div class="row" style="margin-top:6px"><a href="#" data-all="1">Select all</a><a href="#" data-all="0" style="margin-left:12px">Select none</a></div>
+      <h3 style="margin:10px 0 2px">Show</h3>
+      <div style="columns:2;column-gap:18px">${ck('eo-frame','Frame around each image',v('frame',true))}${ck('eo-blank','Blank frames (empty slots)',v('blank',!m0.hideBlank))}${ck('eo-dates','Dates on images',v('dates',m0.showDates!==false))}${ck('eo-labels','Labels',v('labels',m0.showLabels!==false))}${ck('eo-pt','Patient name, HN, clinic',v('patient',true))}${ck('eo-title','Mount name and date',v('title',true))}</div>
+      <label class="f" id="ex-shape" style="margin-top:8px">Page shape<select id="eo-shape"><option value="a4" ${v('wide',false)?'':'selected'}>A4 landscape</option><option value="wide" ${v('wide',false)?'selected':''}>Wide screen (16:9)</option></select></label>
+    </div>
+    <div id="ex-html" style="display:none"><p class="muted" style="margin-top:0">One file with the patient's data and photos. Open it in any browser, or import it back into the app.</p>
+      <label style="display:flex;gap:8px;align-items:center;margin-bottom:6px"><input type="radio" name="hs" value="this" ${v('hscope','this')==='this'?'checked':''}> <b>This patient</b> (${esc(pname(p))})</label>
+      <label style="display:flex;gap:8px;align-items:center"><input type="radio" name="hs" value="all" ${v('hscope','this')==='all'?'checked':''}> <b>All patients</b> (${S.patients.length}) and clinic settings</label></div>
+    <div class="btns"><button class="btn" data-x="0">Cancel</button><button class="btn pri" data-x="1" id="ex-go">Export</button></div>`,true);
+  const sync=()=>{const h=fmt==='html';$('#ex-mounts',d).style.display=h?'none':'';$('#ex-html',d).style.display=h?'':'none';$('#ex-shape',d).style.display=(fmt==='pptx')?'none':'';
+    $$('[data-fm]',d).forEach(b=>b.classList.toggle('pri',b.dataset.fm===fmt));$('#ex-go',d).textContent='Export '+FM.find(f=>f[0]===fmt)[1]};
+  sync();
   d.addEventListener('click',e=>{
+    const f=e.target.closest('[data-fm]');if(f){fmt=f.dataset.fm;sync();return}
     const a=e.target.closest('[data-all]');if(a){e.preventDefault();$$('[data-em]',d).forEach(c=>c.checked=a.dataset.all==='1');return}
-    if(e.target.closest('[data-x]')){closeModal();return}
-    const b=e.target.closest('[data-f]');if(!b)return;
-    const ids=$$('[data-em]:checked',d).map(c=>c.dataset.em);if(!ids.length){toast('Tick at least one mount');return}
+    const x=e.target.closest('[data-x]');if(!x)return;if(x.dataset.x==='0'){closeModal();return}
     const o={frame:$('#eo-frame',d).checked,blank:$('#eo-blank',d).checked,dates:$('#eo-dates',d).checked,labels:$('#eo-labels',d).checked,patient:$('#eo-pt',d).checked,title:$('#eo-title',d).checked,wide:$('#eo-shape',d).value==='wide'};
-    closeModal();if(b.dataset.f==='pptx')runPptExport(ids,o);else runMountExport(b.dataset.f,ids,o);
+    const hscope=$('input[name=hs]:checked',d).value;
+    const ids=$$('[data-em]:checked',d).map(c=>c.dataset.em);
+    if(fmt!=='html'&&!ids.length){toast(p.mounts.length?'Tick at least one mount':'Create a mount first');return}
+    S.settings.exp=Object.assign({fmt,hscope},o);save();   // remembered for next time
+    closeModal();
+    if(fmt==='html')exportHtml(hscope==='all'?null:[p.id]);
+    else if(fmt==='pptx')runPptExport(ids,o);
+    else runMountExport(fmt,ids,o);
   });
 }
 async function mountScreenPage(doc,p,m,W,H,o){
@@ -2048,8 +2065,9 @@ document.addEventListener('click',async e=>{
     case 'import':$('#bfile').click();break;
     case 'wipe':if(await ask('Permanently delete ALL patients, charts and images from this browser?','Delete everything')){await DB.clear();for(const k in imgMem)delete imgMem[k];S={v:1,patients:[],settings:S.settings,nextHN:1};await DB.set('kv','state',S);histInit();view={page:'list',pid:null,tab:'info',q:''};closeModal();render()}break;
     case 'del-patient':if(await ask('Delete '+pname(p)+' and all their charts, plans and films?')){for(const im of p.images){await DB.del('img',im.id);delete imgMem[im.id]}S.patients=S.patients.filter(x=>x!==p);save();histInit();view={page:'list',pid:null,tab:'info',q:''};render()}break;
-    case 'pdf':isMountTab()?exportMountsDialog('pdf'):exportPdf();break;
-    case 'img':isMountTab()?exportMountsDialog('png'):imageModal();break;
+    case 'exp':exportMountsDialog();break;
+    case 'pdf':isMountTab()?exportMountsDialog():exportPdf();break;
+    case 'img':isMountTab()?exportMountsDialog():imageModal();break;
     /* perio */
     case 'new-chart':{const last=p.charts[p.charts.length-1];const c=newChart(last);p.charts.push(c);sortCharts(p);ui.chartId=c.id;save();renderTab();break}
     case 'del-chart':{const c=curChart(p);if(c&&await ask('Delete the exam of '+c.date+'?')){p.charts=p.charts.filter(x=>x!==c);ui.chartId=null;save();renderTab()}break}
