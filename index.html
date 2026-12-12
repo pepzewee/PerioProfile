@@ -1086,7 +1086,7 @@ document.addEventListener('click',e=>{if(lp.block){lp.block=false;e.stopPropagat
 function fitMount(){
   const m=curMount(P()),e=$('#mount');if(!e||!m)return;if(!ui.full){e.style.width='';return}
   const ft=freeT(m);
-  const rows=rowsFor(P(),m),max=Math.max(...rows.map(r=>r.length)),sum=ft?1:rows.reduce((a,r)=>{const q=r[0].a.split('/').map(Number);return a+q[1]/q[0]},0);
+  const rows=rowsFor(P(),m),max=Math.max(...rows.map(r=>r.length)),sum=ft?1:m.stitch?(()=>{let ix=0;return rows.reduce((a,r)=>{let sa=0;r.forEach(def=>{sa+=slotAr(P(),m,ix++,def)});return a+r.length/sa},0)})():rows.reduce((a,r)=>{const q=r[0].a.split('/').map(Number);return a+q[1]/q[0]},0);
   const ad=$('#adj'),xb=$('#xbar'),availH=window.innerHeight-(ad?ad.offsetHeight:0)-(xb?xb.offsetHeight:0)-12-12-12-4-(m.stitch?0:6*(rows.length-1));
   e.style.width=Math.max(300,Math.min(ft?availH*ft.W/ft.H+12:availH*max/sum,window.innerWidth-12))+'px';
 }
@@ -1182,7 +1182,7 @@ function rowsFor(p,m){
 function mountHtml(p,m){
   const rows=rowsFor(p,m),max=Math.max(...rows.map(r=>r.length));let idx=0;
   const ft=freeT(m);if(ft)return `<div class="mfree" style="aspect-ratio:${ft.W}/${ft.H};${ui.full?'':`max-width:calc(80vh*${ft.W}/${ft.H})`}">${rows[0].map(def=>slotHtml(p,m,idx++,def)).join('')}</div>`;
-  return rows.map(r=>`<div class="mrow" style="grid-template-columns:repeat(${r.length},1fr);width:${(r.length/max*100).toFixed(2)}%">${r.map(def=>slotHtml(p,m,idx++,def)).join('')}</div>`).join('');
+  return rows.map(r=>`<div class="mrow" style="${m.stitch?'display:flex;':''}grid-template-columns:repeat(${r.length},1fr);width:${(r.length/max*100).toFixed(2)}%">${r.map(def=>slotHtml(p,m,idx++,def)).join('')}</div>`).join('');
 }
 /* box shape follows the film placed in it (swapped when rotated 90°); empty slots stay square */
 function slotAr(p,m,idx,def){
@@ -1197,8 +1197,8 @@ function slotHtml(p,m,idx,def){
   /* every slot is the same-size cell; the film's box inside it keeps the film's proportions and its LONG side always equals the cell side, so vertical and horizontal films are shown at the same scale */
   const q=def.a.split('/').map(Number),cellAr=q[0]/q[1],ar0=slotAr(p,m,idx,def),photo=mkind(m)==='photo';
   /* the frame is fitted to the picture; vertical and horizontal pictures get the same dimensions (one is the other turned 90°) because the cell is square */
-  const ar=ar0,fbw=Math.min(100,ar>=cellAr?100:ar/cellAr*100).toFixed(2),fk=null;
-  return `<div class="slot${s?' has':''}${SEL().includes(idx)?' sel':''}" data-slot="${idx}" title="${esc(lab)}" style="${def.free?`left:${def.free.x}%;top:${def.free.y}%;width:${def.free.w}%;height:${def.free.h}%`:`aspect-ratio:${cellAr.toFixed(4)}`}"><div class="fb" style="width:${fbw}%;aspect-ratio:${ar.toFixed(4)}">${s?`<img data-img="${s.img}"${fk?` data-fk="${fk[0].toFixed(4)},${fk[1].toFixed(4)}"`:''} style="${imgStyle(s,fk)}" draggable="true" data-dragslot="${idx}" alt="">${m.showDates!==false?`<span class="sdate">${esc(meta?meta.date:'')}</span>`:''}${lab&&m.showLabels!==false?`<span class="slabel">${esc(lab)}</span>`:''}`:`<span class="ph">${lab?esc(lab)+'<br>':''}<small>drop image or click to choose</small></span>`}</div></div>`;
+  const ar=ar0,st=m.stitch&&!def.free,fbw=(st?100:Math.min(100,ar>=cellAr?100:ar/cellAr*100)).toFixed(2),fk=null;
+  return `<div class="slot${s?' has':''}${SEL().includes(idx)?' sel':''}" data-slot="${idx}" title="${esc(lab)}" style="${def.free?`left:${def.free.x}%;top:${def.free.y}%;width:${def.free.w}%;height:${def.free.h}%`:st?`flex:${ar.toFixed(4)} 1 0%;aspect-ratio:${ar.toFixed(4)}`:`aspect-ratio:${cellAr.toFixed(4)}`}"><div class="fb" style="width:${fbw}%;aspect-ratio:${ar.toFixed(4)}">${s?`<img data-img="${s.img}"${fk?` data-fk="${fk[0].toFixed(4)},${fk[1].toFixed(4)}"`:''} style="${imgStyle(s,fk)}" draggable="true" data-dragslot="${idx}" alt="">${m.showDates!==false?`<span class="sdate">${esc(meta?meta.date:'')}</span>`:''}${lab&&m.showLabels!==false?`<span class="slabel">${esc(lab)}</span>`:''}`:`<span class="ph">${lab?esc(lab)+'<br>':''}<small>drop image or click to choose</small></span>`}</div></div>`;
 }
 function refreshMount(){const p=P(),m=curMount(p),e=$('#mount');if(m)ui.sel=SEL().filter(i=>m.slots[i]);if(e&&m){e.classList.toggle('stitch',!!m.stitch);e.classList.toggle('hideblank',!!m.hideBlank);e.innerHTML=mountHtml(p,m);hydrate(e)}const ad=$('#adj');if(ad&&m)ad.innerHTML=adjHtml(p,m);const xb=$('#xbar');if(xb&&m)xb.innerHTML=xbarHtml(p,m);const fn=$('#fsname');if(fn&&m)fn.innerHTML=fsName(m)}
 function shrink(f){return new Promise((res,rej)=>{const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{const M=2400;let w=im.naturalWidth,h=im.naturalHeight;const k=Math.min(1,M/Math.max(w,h));w=Math.round(w*k);h=Math.round(h*k);const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(im,0,0,w,h);URL.revokeObjectURL(u);res({url:c.toDataURL('image/jpeg',.92),w,h})};im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('bad image'))};im.src=u})}
@@ -1774,10 +1774,12 @@ async function mountScreenPage(doc,p,m,W,H,o){
   if(ft){const rt=ft.W/ft.H,cw=Math.min(aw,ah*rt),ch=cw/rt,x0=mg+(aw-cw)/2;let i=0;
     for(const def of rows[0]){const f=def.free;await drawCell(x0+f.x/100*cw,y+f.y/100*ch,f.w/100*cw,f.h/100*ch,i,def);i++}return}
   const cellAr=def=>{const q=def.a.split('/').map(Number);return q[0]/q[1]};
-  const geo=rows.map(r=>{const w=(aw*(r.length/max)-gap*(r.length-1))/r.length,hs=r.map(def=>w/cellAr(def));return{n:r.length,w,hs,h:Math.max(...hs)}});
+  let ix=0;const geo=rows.map(r=>{const n=r.length;
+    if(m.stitch){const ars=r.map((def,ci)=>slotAr(p,m,ix+ci,def));ix+=n;const h=aw*(n/max)/ars.reduce((a,b)=>a+b,0);return{n,ws:ars.map(a=>h*a),hs:ars.map(()=>h),h}}
+    ix+=n;const w=(aw*(n/max)-gap*(n-1))/n,hs=r.map(def=>w/cellAr(def));return{n,ws:r.map(()=>w),hs,h:Math.max(...hs)}});
   const tot=geo.reduce((a,g)=>a+g.h,0)+gap*(geo.length-1),k=Math.min(1,ah/tot);let idx=0;
-  for(let ri=0;ri<rows.length;ri++){const g=geo[ri],w=g.w*k,rw=w*g.n+gap*(g.n-1),x0=mg+(aw-rw)/2;
-    for(let ci=0;ci<g.n;ci++){await drawCell(x0+ci*(w+gap),y,w,g.hs[ci]*k,idx,rows[ri][ci]);idx++}
+  for(let ri=0;ri<rows.length;ri++){const g=geo[ri],ws=g.ws.map(v=>v*k),rw=ws.reduce((a,b)=>a+b,0)+gap*(g.n-1),x0=mg+(aw-rw)/2;let xx=x0;
+    for(let ci=0;ci<g.n;ci++){await drawCell(xx,y,ws[ci],g.hs[ci]*k,idx,rows[ri][ci]);xx+=ws[ci]+gap;idx++}
     y+=g.h*k+gap}
 }
 async function runMountExport(fmt,ids,o){
@@ -1838,10 +1840,12 @@ async function mountPptSlide(pptx,p,m,W,H,o){
   if(ft){const rt=ft.W/ft.H,cw=Math.min(aw,ah*rt),ch=cw/rt,x0=mg+(aw-cw)/2;let i=0;
     for(const def of rows[0]){const fr=def.free;await drawCell(x0+fr.x/100*cw,y+fr.y/100*ch,fr.w/100*cw,fr.h/100*ch,i,def);i++}return}
   const cellAr=def=>{const q=def.a.split('/').map(Number);return q[0]/q[1]};
-  const geo=rows.map(r=>{const w=(aw*(r.length/max)-gap*(r.length-1))/r.length,hs=r.map(def=>w/cellAr(def));return{n:r.length,w,hs,h:Math.max(...hs)}});
+  let ix=0;const geo=rows.map(r=>{const n=r.length;
+    if(m.stitch){const ars=r.map((def,ci)=>slotAr(p,m,ix+ci,def));ix+=n;const h=aw*(n/max)/ars.reduce((a,b)=>a+b,0);return{n,ws:ars.map(a=>h*a),hs:ars.map(()=>h),h}}
+    ix+=n;const w=(aw*(n/max)-gap*(n-1))/n,hs=r.map(def=>w/cellAr(def));return{n,ws:r.map(()=>w),hs,h:Math.max(...hs)}});
   const tot=geo.reduce((a,g)=>a+g.h,0)+gap*(geo.length-1),k=Math.min(1,ah/tot);let idx=0;
-  for(let ri=0;ri<rows.length;ri++){const g=geo[ri],w=g.w*k,rw=w*g.n+gap*(g.n-1),x0=mg+(aw-rw)/2;
-    for(let ci=0;ci<g.n;ci++){await drawCell(x0+ci*(w+gap),y,w,g.hs[ci]*k,idx,rows[ri][ci]);idx++}
+  for(let ri=0;ri<rows.length;ri++){const g=geo[ri],ws=g.ws.map(v=>v*k),rw=ws.reduce((a,b)=>a+b,0)+gap*(g.n-1),x0=mg+(aw-rw)/2;let xx=x0;
+    for(let ci=0;ci<g.n;ci++){await drawCell(xx,y,ws[ci],g.hs[ci]*k,idx,rows[ri][ci]);xx+=ws[ci]+gap;idx++}
     y+=g.h*k+gap}
 }
 async function runPptExport(ids,o){
