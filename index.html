@@ -126,7 +126,7 @@ table.pl input,table.pl select{padding:4px 6px}
 .td-hint{font-size:12px;color:var(--mut,#6b8a94);margin:6px 0 0}
 .mfree{position:relative;width:100%;margin:0 auto}.mfree>.slot{position:absolute}
 .mount.hideblank .slot:not(.has) .fb{visibility:hidden}
-.slot.armed{outline:3px solid #2dd4bf;outline-offset:-3px}.slot.dragsrc{opacity:.45}.slot.over{outline:3px dashed #2dd4bf;outline-offset:-3px}.mount.stitch{padding:0!important;gap:0!important;border-radius:0}.mount.stitch .mrow{gap:0!important}
+.gpb{position:absolute;right:6px;top:6px;width:24px;height:24px;border-radius:50%;background:rgba(255,255,255,.92);display:flex;align-items:center;justify-content:center;z-index:3;pointer-events:auto;box-shadow:0 1px 4px rgba(0,0,0,.4)}.slot.armed{outline:3px solid #2dd4bf;outline-offset:-3px}.slot.dragsrc{opacity:.45}.slot.over{outline:3px dashed #2dd4bf;outline-offset:-3px}.mount.stitch{padding:0!important;gap:0!important;border-radius:0}.mount.stitch .mrow{gap:0!important}
 #mwrap.full.zoomed{overflow:hidden}#mount{transform-origin:0 0;touch-action:pan-x pan-y}#mwrap.full,#mwrap.full .mstage,#mwrap.full #mount,#mwrap.full #mount *{touch-action:none}body.panning #mwrap.full,body.panning #mwrap.full *{cursor:grab!important}body.grabbing #mwrap.full,body.grabbing #mwrap.full *{cursor:grabbing!important}.zbadge{position:fixed;left:10px;bottom:10px;z-index:95;background:rgba(15,31,38,.85);color:#fff;border:1px solid #334;border-radius:8px;padding:4px 9px;font-size:12px;cursor:pointer}
 .mrow{display:grid;gap:8px;margin:0 auto;align-items:start}
 .slot,.slot img{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
@@ -1013,11 +1013,113 @@ function tplIcon(k,m){
   return `<svg viewBox="0 0 ${W} ${H}" width="34" height="22">${s}</svg>`;
 }
 function mountBarHtml(p,m){
-  return `<select data-act="pick-mount" title="Jump to mount" style="max-width:104px">${mountsSorted(p).map(x=>`<option value="${x.id}" ${m&&x.id===m.id?'selected':''}>${esc(x.date)} – ${esc(x.name||TPL[x.tpl])}</option>`).join('')}</select>${tplBtns(m)}<label class="inv" title="Show dates on ${FW()}s"><input type="checkbox" data-mshow="dates" ${m.showDates!==false?'checked':''}> Dates</label><label class="inv" title="Show the empty frames"><input type="checkbox" data-mshow="blank" ${m.hideBlank?'':'checked'}> Blanks</label><label class="inv" title="Stitch the frames together: remove the gaps to maximise the picture area"><input type="checkbox" data-mshow="stitch" ${m.stitch?'checked':''}> Stitch</label>${m.stitch?`<select data-salign title="Align the stitched rows" style="max-width:78px"><option value="l" ${m.salign==='l'?'selected':''}>Left</option><option value="c" ${!m.salign||m.salign==='c'?'selected':''}>Center</option><option value="r" ${m.salign==='r'?'selected':''}>Right</option></select>`:''}<label class="inv" title="Show labels on ${FW()}s"><input type="checkbox" data-mshow="labels" ${m.showLabels!==false?'checked':''}> Labels</label>${mkind(m)==='photo'&&!freeT(m)?`<select data-cell title="Frame shape" style="max-width:64px"><option value="4/3" ${PAR(m)==='4/3'?'selected':''}>4 : 3</option><option value="1/1" ${PAR(m)==='1/1'?'selected':''}>1 : 1</option></select>`:''}<span class="sp"></span><button class="btn" data-act="undo" title="Undo (Ctrl+Z)" ${hist.u.length?'':'disabled'}>↶</button><button class="btn" data-act="redo" title="Redo (Ctrl+Shift+Z)" ${hist.r.length?'':'disabled'}>↷</button><button class="btn pri" data-act="new-mount" title="Create a new mount">+ New</button><button class="btn" data-act="upload" title="Add images">＋ Add</button><button class="btn" data-act="paste-btn" title="Paste an image from the clipboard (Ctrl+V)">Paste</button><button class="btn" data-act="redate" title="Pick the original files to read the date taken from their metadata (matched by file name)">📅 Dates from files…</button><button class="btn" data-act="exp" title="Export as PDF, PowerPoint, image or .html">Export…</button><button class="btn danger" data-act="del-mount" title="Delete this mount">Delete</button>`;
+  return `<select data-act="pick-mount" title="Jump to mount" style="max-width:104px">${mountsSorted(p).map(x=>`<option value="${x.id}" ${m&&x.id===m.id?'selected':''}>${esc(x.date)} – ${esc(x.name||TPL[x.tpl])}</option>`).join('')}</select>${tplBtns(m)}<label class="inv" title="Show dates on ${FW()}s"><input type="checkbox" data-mshow="dates" ${m.showDates!==false?'checked':''}> Dates</label><label class="inv" title="Show the empty frames"><input type="checkbox" data-mshow="blank" ${m.hideBlank?'':'checked'}> Blanks</label><label class="inv" title="Stitch the frames together: remove the gaps to maximise the picture area"><input type="checkbox" data-mshow="stitch" ${m.stitch?'checked':''}> Stitch</label>${m.stitch?`<select data-salign title="Align the stitched rows" style="max-width:78px"><option value="l" ${m.salign==='l'?'selected':''}>Left</option><option value="c" ${!m.salign||m.salign==='c'?'selected':''}>Center</option><option value="r" ${m.salign==='r'?'selected':''}>Right</option></select>`:''}<label class="inv" title="Show labels on ${FW()}s"><input type="checkbox" data-mshow="labels" ${m.showLabels!==false?'checked':''}> Labels</label>${mkind(m)==='photo'&&!freeT(m)?`<select data-cell title="Frame shape" style="max-width:64px"><option value="4/3" ${PAR(m)==='4/3'?'selected':''}>4 : 3</option><option value="1/1" ${PAR(m)==='1/1'?'selected':''}>1 : 1</option></select>`:''}<span class="sp"></span><button class="btn" data-act="undo" title="Undo (Ctrl+Z)" ${hist.u.length?'':'disabled'}>↶</button><button class="btn" data-act="redo" title="Redo (Ctrl+Shift+Z)" ${hist.r.length?'':'disabled'}>↷</button><button class="btn pri" data-act="new-mount" title="Create a new mount">+ New</button><button class="btn" data-act="upload" title="Add images">＋ Add</button><button class="btn" data-act="paste-btn" title="Paste an image from the clipboard (Ctrl+V)">Paste</button><button class="btn" data-act="redate" title="Pick the original files to read the date taken from their metadata (matched by file name)">📅 Dates from files…</button><button class="btn" data-act="exp" title="Export as PDF, PowerPoint, image or .html">Export…</button><button class="btn" data-act="gpup" title="Upload the selected photos (or the whole mount) to Google Photos">⬆ Upload to Photos</button><button class="btn danger" data-act="del-mount" title="Delete this mount">Delete</button>`;
 }
 function tplBtns(m){
   return `<span class="tpls">${tplKeys().map(k=>[k,TPL[k]]).map(([k,nm])=>`<button class="tb ${m.tpl===k?'on':''}" data-act="tpl" data-v="${k}" title="${esc(nm)}">${tplIcon(k,m)}</button>`).join('')}<button class="tb" data-act="tpl-design" title="Design your own layout…" style="font-size:15px;line-height:1;padding:3px 7px">✎</button></span>${m.tpl==='custom'?`<span class="row" style="gap:4px;flex-wrap:nowrap"><input type="number" class="mini" min="1" max="10" data-mgrid="cols" value="${m.cols}" title="Columns"><span class="muted">×</span><input type="number" class="mini" min="1" max="8" data-mgrid="rows" value="${m.rows}" title="Rows"></span>`:''}`;
 }
+/* ===== Google Photos upload (write-only: can upload and use albums that PerioProfile created) ===== */
+const GP=(()=>{
+const CID='504571131376-io79amnkpsqfkthood60ual2mn8n9alr.apps.googleusercontent.com';
+const SC='https://www.googleapis.com/auth/photoslibrary.appendonly https://www.googleapis.com/auth/photoslibrary.readonly.appcreateddata';
+const API='https://photoslibrary.googleapis.com/v1';
+let tok=null,exp=0,gisP=null;
+function loadGIS(){if(window.google&&google.accounts&&google.accounts.oauth2)return Promise.resolve();if(gisP)return gisP;
+  gisP=new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.onload=()=>res();s.onerror=()=>{gisP=null;rej(new Error('Could not load Google sign-in (are you online?)'))};document.head.appendChild(s)});return gisP}
+function token(){
+  if(tok&&Date.now()<exp-60000)return Promise.resolve(tok);
+  return loadGIS().then(()=>new Promise((res,rej)=>{
+    const c=google.accounts.oauth2.initTokenClient({client_id:CID,scope:SC,
+      callback:r=>{if(r.error)rej(new Error(r.error_description||r.error));else{tok=r.access_token;exp=Date.now()+(r.expires_in||3600)*1000;res(tok)}},
+      error_callback:e=>rej(new Error(e&&e.type==='popup_closed'?'Sign-in was cancelled':'Could not sign in to Google Photos'))});
+    c.requestAccessToken({prompt:''})}));
+}
+async function call(path,opt){
+  const r=await fetch(API+path,Object.assign({},opt,{headers:Object.assign({Authorization:'Bearer '+tok},(opt&&opt.headers)||{})}));
+  if(r.status===401){tok=null;throw new Error('Google Photos sign-in expired – try again')}
+  if(r.status===403)throw new Error('Google Photos refused access. Check that the Photos Library API is switched on and the permission was allowed.');
+  if(!r.ok){let m='';try{m=(await r.json()).error.message}catch(e){}throw new Error('Google Photos error '+r.status+(m?': '+m:''))}
+  return r;
+}
+async function albums(){const out=[];let pt='';do{const j=await(await call('/albums?pageSize=50'+(pt?'&pageToken='+encodeURIComponent(pt):''))).json();(j.albums||[]).forEach(a=>out.push({id:a.id,title:a.title||'(untitled)'}));pt=j.nextPageToken||''}while(pt);return out}
+async function newAlbum(title){return (await call('/albums',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({album:{title}})})).json()}
+async function upload(blob,name){
+  const r=await call('/uploads',{method:'POST',headers:{'Content-Type':'application/octet-stream','X-Goog-Upload-Content-Type':blob.type||'image/jpeg','X-Goog-Upload-Protocol':'raw','X-Goog-Upload-File-Name':name},body:blob});
+  return (await r.text()).trim();
+}
+/* items: [{t:uploadToken,name,desc}] -> array of booleans (true = added) */
+async function create(items,albumId){
+  const ok=[];
+  for(let k=0;k<items.length;k+=40){
+    const chunk=items.slice(k,k+40),body={newMediaItems:chunk.map(x=>({description:x.desc||'',simpleMediaItem:{uploadToken:x.t,fileName:x.name}}))};
+    if(albumId)body.albumId=albumId;
+    const j=await(await call('/mediaItems:batchCreate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})).json();
+    (j.newMediaItemResults||[]).forEach(r=>ok.push(!!(r.mediaItem||(r.status&&(!r.status.code)))));
+  }
+  return ok;
+}
+return{token,albums,newAlbum,upload,create,preload(){loadGIS().catch(()=>{})}};
+})();
+async function filmJpeg(s){
+  const b=await filmBlob(s);if(!b)return null;
+  const bm=await createImageBitmap(b),c=document.createElement('canvas');c.width=bm.width;c.height=bm.height;
+  const x=c.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,c.width,c.height);x.drawImage(bm,0,0);
+  return new Promise(res=>c.toBlob(res,'image/jpeg',.95));
+}
+function gpDialog(){
+  const p=P(),m=curMount(p);if(!m)return;
+  let ids=selFilms(m).slice().sort((a,b)=>a-b);const whole=!ids.length;
+  if(whole)ids=Object.keys(m.slots).map(Number).sort((a,b)=>a-b).filter(i=>m.slots[i]&&m.slots[i].img);
+  if(!ids.length){toast('No photos to upload');return}
+  const done=ids.filter(i=>m.slots[i].gp).length,W=FW(),defName=((m.name||TPL[m.tpl]||'Mount')+' '+(m.date||'')).trim();
+  GP.preload();
+  const d=modal(`<h2>Upload to Google Photos</h2>
+  <p style="margin-top:0">${ids.length} ${W}${ids.length>1?'s':''} ${whole?'(the whole mount)':'selected'}${done?` · <b>${done}</b> already uploaded`:''}</p>
+  <label class="row" style="gap:8px;margin:6px 0"><input type="radio" name="gpa" value="new" checked> <b>New album</b></label>
+  <input type="text" id="gp-new" maxlength="100" value="${esc(defName)}" style="width:100%">
+  <label class="row" style="gap:8px;margin:12px 0 6px"><input type="radio" name="gpa" value="old"> <b>Existing album</b></label>
+  <div class="row" style="gap:6px"><select id="gp-old" disabled style="flex:1;min-width:0"><option value="">Tap “Load albums”</option></select><button class="btn sm" id="gp-load" type="button">Load albums</button></div>
+  <p class="muted" style="font-size:13px;margin:6px 0">Google only lets this app add to albums that PerioProfile created. Photos are sent as shown here (crop, rotation and brightness applied).</p>
+  ${done?'<label class="row" style="gap:8px"><input type="checkbox" id="gp-again"> Upload again the ones already uploaded</label>':''}
+  <div id="gp-st" class="muted" style="min-height:20px;margin-top:6px"></div>
+  <div class="btns"><button class="btn" data-x="0" type="button">Cancel</button><button class="btn pri" id="gp-go" type="button">Upload</button></div>`);
+  const $d=q=>d.querySelector(q),st=$d('#gp-st'),sel=$d('#gp-old'),mode=()=>d.querySelector('[name=gpa]:checked').value;
+  d.addEventListener('click',e=>{if(e.target.closest('[data-x]'))closeModal()});
+  d.addEventListener('change',e=>{if(e.target.name==='gpa'){$d('#gp-new').disabled=mode()!=='new';sel.disabled=mode()!=='old'}});
+  $d('#gp-load').onclick=async()=>{
+    st.textContent='Signing in…';
+    try{await GP.token();st.textContent='Loading albums…';const a=await GP.albums();
+      sel.innerHTML=a.length?a.map(x=>`<option value="${esc(x.id)}">${esc(x.title)}</option>`).join(''):'<option value="">No albums made by PerioProfile yet</option>';
+      d.querySelector('[name=gpa][value=old]').checked=true;$d('#gp-new').disabled=true;sel.disabled=false;st.textContent=a.length+' album'+(a.length===1?'':'s')+' found'}
+    catch(e){st.textContent='⚠ '+(e.message||e)}};
+  $d('#gp-go').onclick=async()=>{
+    const again=!!($d('#gp-again')&&$d('#gp-again').checked),todo=ids.filter(i=>again||!m.slots[i].gp);
+    if(!todo.length){st.textContent='Everything here is already uploaded.';return}
+    const old=mode()==='old',title=$d('#gp-new').value.trim();
+    if(!old&&!title){st.textContent='Type an album name.';return}
+    if(old&&!sel.value){st.textContent='Choose an album (tap Load albums).';return}
+    const go=$d('#gp-go');go.disabled=true;
+    try{
+      st.textContent='Signing in…';await GP.token();
+      let albumId,albumName;
+      if(old){albumId=sel.value;albumName=sel.selectedOptions[0].textContent}
+      else{st.textContent='Creating album…';albumId=(await GP.newAlbum(title)).id;albumName=title}
+      const items=[];
+      for(let k=0;k<todo.length;k++){
+        st.textContent='Uploading '+(k+1)+' / '+todo.length+'…';
+        const i=todo[k],s=m.slots[i],b=await filmJpeg(s);if(!b)continue;
+        const im=p.images.find(o=>o.id===s.img),lab=slotLabelOf(m,i)||'',nm=safeName([lab||W,im&&im.date,i+1].filter(Boolean).join('-'))+'.jpg';
+        items.push({i,name:nm,desc:[lab,im&&im.date].filter(Boolean).join(' · '),t:await GP.upload(b,nm)});
+      }
+      st.textContent='Adding to album…';
+      const ok=await GP.create(items,albumId);let n=0;
+      items.forEach((it,k)=>{if(ok[k]){m.slots[it.i].gp={t:Date.now(),a:albumName};n++}});
+      save();refreshMount();closeModal();
+      toast(n===items.length?'Uploaded '+n+' to Google Photos › '+albumName:'Uploaded '+n+' of '+items.length+' – some failed, try again');
+    }catch(e){st.textContent='⚠ '+(e.message||e);go.disabled=false}
+  };
+}
+
 function adjHtml(p,m){
   const ids=m?selFilms(m):[],n=ids.length,s=n?m.slots[ids[n-1]]:null,d=n?'':'disabled';
   const title=n===0?'No '+FW()+' selected':n===1?esc(slotLabelOf(m,ids[0])||((FW()==='photo'?'Photo ':'Film ')+(ids[0]+1))):n+' '+FW()+'s selected';
@@ -1087,12 +1189,13 @@ function openCtx(x,y,idx){
   const p=P(),m=curMount(p),ids=m?selFilms(m).slice().sort((a,b)=>a-b):[],n=ids.length;if(!n)return;
   const others=mountsSorted(p).filter(o=>o!==m),d=document.createElement('div');d.className='ctx';
   const grp=(k,t)=>`<div class="ch">${t} ${n} ${FW()}${n>1?'s':''} to…</div><button data-c="${k}:new">＋ New mount…</button>${others.map(o=>`<button data-c="${k}:${o.id}">${esc(o.date)} – ${esc(o.name||TPL[o.tpl])}</button>`).join('')}`;
-  d.innerHTML=`<button data-c="copyimg:">⧉ Copy image</button><button data-c="saveimg:">💾 Save image${n>1?'s':''}…</button>${n===1?'<button data-c="crop:">✂ Crop / zoom…</button>':''}<button data-c="date:">📅 Edit date…</button><button data-c="label:">✎ ${(m.slots[idx]&&m.slots[idx].label)?'Edit label…':'Add label…'}</button><div class="sep"></div>`+grp('cp','Copy')+'<div class="sep"></div>'+grp('mv','Move');
+  d.innerHTML=`<button data-c="copyimg:">⧉ Copy image</button><button data-c="saveimg:">💾 Save image${n>1?'s':''}…</button>${n===1?'<button data-c="crop:">✂ Crop / zoom…</button>':''}<button data-c="date:">📅 Edit date…</button><button data-c="gpup:">⬆ Upload to Google Photos…</button><button data-c="label:">✎ ${(m.slots[idx]&&m.slots[idx].label)?'Edit label…':'Add label…'}</button><div class="sep"></div>`+grp('cp','Copy')+'<div class="sep"></div>'+grp('mv','Move');
   host().appendChild(d);const r=d.getBoundingClientRect();
   d.style.left=Math.max(4,Math.min(x,window.innerWidth-r.width-4))+'px';d.style.top=Math.max(4,Math.min(y,window.innerHeight-r.height-4))+'px';
   d.addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;const [k,id]=b.dataset.c.split(':'),copy=k==='cp';closeCtx();
     if(k==='copyimg'){copyFilms();return}
     if(k==='saveimg'){saveFilms(ids);return}
+    if(k==='gpup'){gpDialog();return}
     if(k==='crop'){openCrop(idx);return}
     if(k==='label'){labelModal(idx);return}
     if(k==='date'){dateModal(ids.length?ids:[idx]);return}
@@ -1311,7 +1414,7 @@ function slotHtml(p,m,idx,def){
   const q=def.a.split('/').map(Number),cellAr=q[0]/q[1],ar0=slotAr(p,m,idx,def),photo=mkind(m)==='photo';
   /* the frame is fitted to the picture; vertical and horizontal pictures get the same dimensions (one is the other turned 90°) because the cell is square */
   const ar=ar0,st=m.stitch&&!def.free,fbw=(st?100:Math.min(100,ar>=cellAr?100:ar/cellAr*100)).toFixed(2),fk=null;
-  return `<div class="slot${s?' has':''}${SEL().includes(idx)?' sel':''}" data-slot="${idx}" title="${esc(lab)}" style="${def.free?`left:${def.free.x}%;top:${def.free.y}%;width:${def.free.w}%;height:${def.free.h}%`:st?`flex:${ar.toFixed(4)} 1 0%;aspect-ratio:${ar.toFixed(4)}`:`aspect-ratio:${cellAr.toFixed(4)}`}"><div class="fb" style="width:${fbw}%;aspect-ratio:${ar.toFixed(4)}">${s?`<img data-img="${s.img}"${fk?` data-fk="${fk[0].toFixed(4)},${fk[1].toFixed(4)}"`:''} style="${imgStyle(s,fk)}" draggable="true" data-dragslot="${idx}" alt="">${m.showDates!==false?`<span class="sdate">${esc(meta?meta.date:'')}</span>`:''}${lab&&m.showLabels!==false?`<span class="slabel">${esc(lab)}</span>`:''}`:`<span class="ph">${lab?esc(lab)+'<br>':''}<small>drop image or click to choose</small></span>`}</div></div>`;
+  return `<div class="slot${s?' has':''}${SEL().includes(idx)?' sel':''}" data-slot="${idx}" title="${esc(lab)}" style="${def.free?`left:${def.free.x}%;top:${def.free.y}%;width:${def.free.w}%;height:${def.free.h}%`:st?`flex:${ar.toFixed(4)} 1 0%;aspect-ratio:${ar.toFixed(4)}`:`aspect-ratio:${cellAr.toFixed(4)}`}"><div class="fb" style="width:${fbw}%;aspect-ratio:${ar.toFixed(4)}">${s?`<img data-img="${s.img}"${fk?` data-fk="${fk[0].toFixed(4)},${fk[1].toFixed(4)}"`:''} style="${imgStyle(s,fk)}" draggable="true" data-dragslot="${idx}" alt="">${m.showDates!==false?`<span class="sdate">${esc(meta?meta.date:'')}</span>`:''}${lab&&m.showLabels!==false?`<span class="slabel">${esc(lab)}</span>`:''}${s&&s.gp?`<span class="gpb" title="Uploaded to Google Photos › ${esc(s.gp.a||'')} (${esc(new Date(s.gp.t).toLocaleDateString())})"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M19.4 10.1A7 7 0 0 0 6 8.6 5 5 0 0 0 6.5 18.5h12a4 4 0 0 0 .9-8.4z" fill="#1a73e8"/><path d="M9 13.5l2.2 2.2L15.5 11" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span>`:''}`:`<span class="ph">${lab?esc(lab)+'<br>':''}<small>drop image or click to choose</small></span>`}</div></div>`;
 }
 function refreshMount(){const p=P(),m=curMount(p),e=$('#mount');if(m)ui.sel=SEL().filter(i=>m.slots[i]);if(e&&m){e.classList.toggle('stitch',!!m.stitch);e.classList.toggle('hideblank',!!m.hideBlank);e.innerHTML=mountHtml(p,m);hydrate(e)}const ad=$('#adj');if(ad&&m)ad.innerHTML=adjHtml(p,m);const xb=$('#xbar');if(xb&&m)xb.innerHTML=xbarHtml(p,m);const fn=$('#fsname');if(fn&&m)fn.innerHTML=fsName(m)}
 function shrink(f){return new Promise((res,rej)=>{const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{const M=2400;let w=im.naturalWidth,h=im.naturalHeight;const k=Math.min(1,M/Math.max(w,h));w=Math.round(w*k);h=Math.round(h*k);const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(im,0,0,w,h);URL.revokeObjectURL(u);res({url:c.toDataURL('image/jpeg',.92),w,h})};im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('bad image'))};im.src=u})}
@@ -2200,6 +2303,7 @@ document.addEventListener('click',async e=>{
     case 'wipe':if(await ask('Permanently delete ALL patients, charts and images from this browser?','Delete everything')){await DB.clear();for(const k in imgMem)delete imgMem[k];S={v:1,patients:[],settings:S.settings,nextHN:1};await DB.set('kv','state',S);histInit();view={page:'list',pid:null,tab:'info',q:''};closeModal();render()}break;
     case 'del-patient':if(await ask('Delete '+pname(p)+' and all their charts, plans and films?')){for(const im of p.images){await DB.del('img',im.id);delete imgMem[im.id]}S.patients=S.patients.filter(x=>x!==p);save();histInit();view={page:'list',pid:null,tab:'info',q:''};render()}break;
     case 'exp':exportMountsDialog();break;
+    case 'gpup':gpDialog();break;
     case 'pdf':isMountTab()?exportMountsDialog():exportPdf();break;
     case 'img':isMountTab()?exportMountsDialog():imageModal();break;
     /* perio */
