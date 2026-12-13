@@ -1079,13 +1079,15 @@ function gpDialog(){
   <input type="text" id="gp-new" maxlength="100" value="${esc(defName)}" style="width:100%">
   <label class="row" style="gap:8px;margin:12px 0 6px"><input type="radio" name="gpa" value="old"> <b>Existing album</b></label>
   <div class="row" style="gap:6px"><select id="gp-old" disabled style="flex:1;min-width:0"><option value="">Tap “Load albums”</option></select><button class="btn sm" id="gp-load" type="button">Load albums</button></div>
-  <p class="muted" style="font-size:13px;margin:6px 0">Google only lets this app add to albums that PerioProfile created. Photos are sent as shown here (crop, rotation and brightness applied).</p>
+  <label class="row" style="gap:8px;margin:12px 0 6px"><input type="radio" name="gpa" value="none"> <b>No album</b> <span class="muted">– just add to my library</span></label>
+  <p class="muted" style="font-size:13px;margin:6px 0">Google does not let apps see your other albums, only ones PerioProfile made. To use one of your own albums, choose “No album” and then add the photos to it inside Google Photos. Photos are sent as shown here (crop, rotation and brightness applied).</p>
   ${done?'<label class="row" style="gap:8px"><input type="checkbox" id="gp-again"> Upload again the ones already uploaded</label>':''}
   <div id="gp-st" class="muted" style="min-height:20px;margin-top:6px"></div>
   <div class="btns"><button class="btn" data-x="0" type="button">Cancel</button><button class="btn pri" id="gp-go" type="button">Upload</button></div>`);
   const $d=q=>d.querySelector(q),st=$d('#gp-st'),sel=$d('#gp-old'),mode=()=>d.querySelector('[name=gpa]:checked').value;
   d.addEventListener('click',e=>{if(e.target.closest('[data-x]'))closeModal()});
   d.addEventListener('change',e=>{if(e.target.name==='gpa'){$d('#gp-new').disabled=mode()!=='new';sel.disabled=mode()!=='old'}});
+  d.querySelector('#gp-new').addEventListener('focus',()=>{d.querySelector('[name=gpa][value=new]').checked=true;sel.disabled=true;d.querySelector('#gp-new').disabled=false});
   $d('#gp-load').onclick=async()=>{
     st.textContent='Signing in…';
     try{await GP.token();st.textContent='Loading albums…';const a=await GP.albums();
@@ -1095,14 +1097,15 @@ function gpDialog(){
   $d('#gp-go').onclick=async()=>{
     const again=!!($d('#gp-again')&&$d('#gp-again').checked),todo=ids.filter(i=>again||!m.slots[i].gp);
     if(!todo.length){st.textContent='Everything here is already uploaded.';return}
-    const old=mode()==='old',title=$d('#gp-new').value.trim();
-    if(!old&&!title){st.textContent='Type an album name.';return}
+    const md=mode(),old=md==='old',none=md==='none',title=$d('#gp-new').value.trim();
+    if(md==='new'&&!title){st.textContent='Type an album name.';return}
     if(old&&!sel.value){st.textContent='Choose an album (tap Load albums).';return}
     const go=$d('#gp-go');go.disabled=true;
     try{
       st.textContent='Signing in…';await GP.token();
       let albumId,albumName;
-      if(old){albumId=sel.value;albumName=sel.selectedOptions[0].textContent}
+      if(none){albumId=null;albumName='library'}
+      else if(old){albumId=sel.value;albumName=sel.selectedOptions[0].textContent}
       else{st.textContent='Creating album…';albumId=(await GP.newAlbum(title)).id;albumName=title}
       const items=[];
       for(let k=0;k<todo.length;k++){
@@ -1113,9 +1116,9 @@ function gpDialog(){
       }
       st.textContent='Adding to album…';
       const ok=await GP.create(items,albumId);let n=0;
-      items.forEach((it,k)=>{if(ok[k]){m.slots[it.i].gp={t:Date.now(),a:albumName};n++}});
+      items.forEach((it,k)=>{if(ok[k]){m.slots[it.i].gp={t:Date.now(),a:none?'':albumName};n++}});
       save();refreshMount();closeModal();
-      toast(n===items.length?'Uploaded '+n+' to Google Photos › '+albumName:'Uploaded '+n+' of '+items.length+' – some failed, try again');
+      toast(n===items.length?'Uploaded '+n+' to Google Photos'+(none?'':' › '+albumName):'Uploaded '+n+' of '+items.length+' – some failed, try again');
     }catch(e){st.textContent='⚠ '+(e.message||e);go.disabled=false}
   };
 }
@@ -1414,7 +1417,7 @@ function slotHtml(p,m,idx,def){
   const q=def.a.split('/').map(Number),cellAr=q[0]/q[1],ar0=slotAr(p,m,idx,def),photo=mkind(m)==='photo';
   /* the frame is fitted to the picture; vertical and horizontal pictures get the same dimensions (one is the other turned 90°) because the cell is square */
   const ar=ar0,st=m.stitch&&!def.free,fbw=(st?100:Math.min(100,ar>=cellAr?100:ar/cellAr*100)).toFixed(2),fk=null;
-  return `<div class="slot${s?' has':''}${SEL().includes(idx)?' sel':''}" data-slot="${idx}" title="${esc(lab)}" style="${def.free?`left:${def.free.x}%;top:${def.free.y}%;width:${def.free.w}%;height:${def.free.h}%`:st?`flex:${ar.toFixed(4)} 1 0%;aspect-ratio:${ar.toFixed(4)}`:`aspect-ratio:${cellAr.toFixed(4)}`}"><div class="fb" style="width:${fbw}%;aspect-ratio:${ar.toFixed(4)}">${s?`<img data-img="${s.img}"${fk?` data-fk="${fk[0].toFixed(4)},${fk[1].toFixed(4)}"`:''} style="${imgStyle(s,fk)}" draggable="true" data-dragslot="${idx}" alt="">${m.showDates!==false?`<span class="sdate">${esc(meta?meta.date:'')}</span>`:''}${lab&&m.showLabels!==false?`<span class="slabel">${esc(lab)}</span>`:''}${s&&s.gp?`<span class="gpb" title="Uploaded to Google Photos › ${esc(s.gp.a||'')} (${esc(new Date(s.gp.t).toLocaleDateString())})"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M19.4 10.1A7 7 0 0 0 6 8.6 5 5 0 0 0 6.5 18.5h12a4 4 0 0 0 .9-8.4z" fill="#1a73e8"/><path d="M9 13.5l2.2 2.2L15.5 11" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span>`:''}`:`<span class="ph">${lab?esc(lab)+'<br>':''}<small>drop image or click to choose</small></span>`}</div></div>`;
+  return `<div class="slot${s?' has':''}${SEL().includes(idx)?' sel':''}" data-slot="${idx}" title="${esc(lab)}" style="${def.free?`left:${def.free.x}%;top:${def.free.y}%;width:${def.free.w}%;height:${def.free.h}%`:st?`flex:${ar.toFixed(4)} 1 0%;aspect-ratio:${ar.toFixed(4)}`:`aspect-ratio:${cellAr.toFixed(4)}`}"><div class="fb" style="width:${fbw}%;aspect-ratio:${ar.toFixed(4)}">${s?`<img data-img="${s.img}"${fk?` data-fk="${fk[0].toFixed(4)},${fk[1].toFixed(4)}"`:''} style="${imgStyle(s,fk)}" draggable="true" data-dragslot="${idx}" alt="">${m.showDates!==false?`<span class="sdate">${esc(meta?meta.date:'')}</span>`:''}${lab&&m.showLabels!==false?`<span class="slabel">${esc(lab)}</span>`:''}${s&&s.gp?`<span class="gpb" title="Uploaded to Google Photos${s.gp.a?' › '+esc(s.gp.a):''} (${esc(new Date(s.gp.t).toLocaleDateString())})"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M19.4 10.1A7 7 0 0 0 6 8.6 5 5 0 0 0 6.5 18.5h12a4 4 0 0 0 .9-8.4z" fill="#1a73e8"/><path d="M9 13.5l2.2 2.2L15.5 11" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span>`:''}`:`<span class="ph">${lab?esc(lab)+'<br>':''}<small>drop image or click to choose</small></span>`}</div></div>`;
 }
 function refreshMount(){const p=P(),m=curMount(p),e=$('#mount');if(m)ui.sel=SEL().filter(i=>m.slots[i]);if(e&&m){e.classList.toggle('stitch',!!m.stitch);e.classList.toggle('hideblank',!!m.hideBlank);e.innerHTML=mountHtml(p,m);hydrate(e)}const ad=$('#adj');if(ad&&m)ad.innerHTML=adjHtml(p,m);const xb=$('#xbar');if(xb&&m)xb.innerHTML=xbarHtml(p,m);const fn=$('#fsname');if(fn&&m)fn.innerHTML=fsName(m)}
 function shrink(f){return new Promise((res,rej)=>{const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{const M=2400;let w=im.naturalWidth,h=im.naturalHeight;const k=Math.min(1,M/Math.max(w,h));w=Math.round(w*k);h=Math.round(h*k);const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(im,0,0,w,h);URL.revokeObjectURL(u);res({url:c.toDataURL('image/jpeg',.92),w,h})};im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('bad image'))};im.src=u})}
