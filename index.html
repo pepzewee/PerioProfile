@@ -200,7 +200,7 @@ body.nobar .wrap{padding-top:44px}
 .sdate{position:absolute;top:3px;left:5px;font-size:10px;color:#9fd8d2;z-index:2;text-shadow:0 0 3px #000}
 /* modal */
 .ov{position:fixed;inset:0;background:rgba(10,20,26,.55);display:flex;align-items:center;justify-content:center;z-index:100;padding:12px}
-.ov.dark{background:rgba(0,0,0,.92);flex-direction:column;align-items:stretch;justify-content:flex-start;padding:10px}
+.ov.dark{background:#05090b;flex-direction:column;align-items:stretch;justify-content:flex-start;padding:10px}
 .mod{background:#fff;border-radius:14px;padding:18px;width:min(460px,100%);max-height:92vh;overflow:auto}
 .mod.wide{width:min(640px,100%)}
 .btns{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
@@ -1610,9 +1610,25 @@ function openViewer(idx){
     paint();save()});
   stage.addEventListener('wheel',e=>{e.preventDefault();z=Math.max(.5,Math.min(10,z*(e.deltaY<0?1.15:1/1.15)));paint()},{passive:false});
   stage.addEventListener('dblclick',()=>closeViewer());
-  let drag=null,sw=null;stage.addEventListener('pointerdown',e=>{drag=[e.clientX-tx,e.clientY-ty];sw={x:e.clientX,y:e.clientY,t:Date.now(),n:1};stage.setPointerCapture(e.pointerId);stage.style.cursor='grabbing'});
-  stage.addEventListener('pointermove',e=>{if(drag){tx=e.clientX-drag[0];ty=e.clientY-drag[1];paint()}});
-  stage.addEventListener('pointerup',e=>{drag=null;stage.style.cursor='grab';if(sw&&z<=1.05){const dx=e.clientX-sw.x,dy=e.clientY-sw.y;if(Math.abs(dx)>70&&Math.abs(dx)>2*Math.abs(dy)&&Date.now()-sw.t<800){tx=ty=0;stepViewer(dx<0?1:-1)}else if(Math.abs(dx)<=70){}}sw=null});
+  let drag=null,sw=null,pz=null;const ptrs=new Map();
+  const mid=()=>{const v=[...ptrs.values()],r=stage.getBoundingClientRect();return{x:(v[0].x+v[1].x)/2-(r.left+r.width/2),y:(v[0].y+v[1].y)/2-(r.top+r.height/2),d:Math.hypot(v[0].x-v[1].x,v[0].y-v[1].y)||1}};
+  stage.addEventListener('pointerdown',e=>{
+    ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});try{stage.setPointerCapture(e.pointerId)}catch(_){}
+    if(ptrs.size===1){drag=[e.clientX-tx,e.clientY-ty];sw={x:e.clientX,y:e.clientY,t:Date.now(),n:1};stage.style.cursor='grabbing'}
+    else if(ptrs.size===2){const m0=mid();pz={d:m0.d,z,ux:(m0.x-tx)/z,uy:(m0.y-ty)/z};drag=null;sw=null}
+  });
+  stage.addEventListener('pointermove',e=>{
+    if(!ptrs.has(e.pointerId))return;ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(pz&&ptrs.size>=2){const m1=mid();z=Math.max(.5,Math.min(10,pz.z*m1.d/pz.d));tx=m1.x-z*pz.ux;ty=m1.y-z*pz.uy;paint();return}
+    if(drag){tx=e.clientX-drag[0];ty=e.clientY-drag[1];paint()}
+  });
+  const vEnd=e=>{if(!ptrs.has(e.pointerId))return;ptrs.delete(e.pointerId);
+    if(ptrs.size<2)pz=null;
+    if(ptrs.size===1){const q=[...ptrs.values()][0];drag=[q.x-tx,q.y-ty];sw=null;return}
+    drag=null;stage.style.cursor='grab';
+    if(e.type==='pointerup'&&sw&&z<=1.05){const dx=e.clientX-sw.x,dy=e.clientY-sw.y;if(Math.abs(dx)>70&&Math.abs(dx)>2*Math.abs(dy)&&Date.now()-sw.t<800){tx=ty=0;stepViewer(dx<0?1:-1)}}sw=null};
+  stage.addEventListener('pointerup',vEnd);stage.addEventListener('pointercancel',vEnd);
+  document.addEventListener('gesturestart',e=>{if($('#viewer'))e.preventDefault()},{passive:false});
   {const lab=slotLabelOf(m,idx),im=p.images.find(i=>i.id===s.img),o=document.createElement('div');o.className='vlab';o.innerHTML=(lab?`<b>${esc(lab)}</b>`:'')+(im&&im.date?`<span>${esc(im.date)}</span>`:'');if(o.innerHTML)stage.appendChild(o)}
 }
 function stepViewer(dir){
