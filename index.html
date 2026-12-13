@@ -127,7 +127,7 @@ table.pl input,table.pl select{padding:4px 6px}
 .mfree{position:relative;width:100%;margin:0 auto}.mfree>.slot{position:absolute}
 .mount.hideblank .slot:not(.has) .fb{visibility:hidden}
 .slot.armed{outline:3px solid #2dd4bf;outline-offset:-3px}.slot.dragsrc{opacity:.45}.slot.over{outline:3px dashed #2dd4bf;outline-offset:-3px}.mount.stitch{padding:0!important;gap:0!important;border-radius:0}.mount.stitch .mrow{gap:0!important}
-#mwrap.full.zoomed{overflow:hidden}#mount{transform-origin:0 0;touch-action:pan-x pan-y}#mwrap.full #mount,#mwrap.full #mount *{touch-action:none}body.panning #mwrap.full,body.panning #mwrap.full *{cursor:grab!important}body.grabbing #mwrap.full,body.grabbing #mwrap.full *{cursor:grabbing!important}.zbadge{position:fixed;left:10px;bottom:10px;z-index:95;background:rgba(15,31,38,.85);color:#fff;border:1px solid #334;border-radius:8px;padding:4px 9px;font-size:12px;cursor:pointer}
+#mwrap.full.zoomed{overflow:hidden}#mount{transform-origin:0 0;touch-action:pan-x pan-y}#mwrap.full,#mwrap.full .mstage,#mwrap.full #mount,#mwrap.full #mount *{touch-action:none}body.panning #mwrap.full,body.panning #mwrap.full *{cursor:grab!important}body.grabbing #mwrap.full,body.grabbing #mwrap.full *{cursor:grabbing!important}.zbadge{position:fixed;left:10px;bottom:10px;z-index:95;background:rgba(15,31,38,.85);color:#fff;border:1px solid #334;border-radius:8px;padding:4px 9px;font-size:12px;cursor:pointer}
 .mrow{display:grid;gap:8px;margin:0 auto;align-items:start}
 .slot,.slot img{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 @media (pointer:coarse){.ctx button{padding:13px 12px}}
@@ -1172,7 +1172,9 @@ document.addEventListener('wheel',e=>{
 
 /* touch: pinch to zoom the mount (spreading fingers in the normal view opens full screen), drag with one finger to move around while zoomed */
 const tch=new Map();let pinch=null,tpan=null,tmoved=false;
-const inMount=t=>t&&t.closest&&t.closest('#mount');
+const inMount=t=>t&&t.closest&&(t.closest('#mount')||(ui.full&&t.closest('#mwrap')&&!t.closest('button,input,select,textarea,a,.ov,#adj,#xbar,.zbadge')));
+document.addEventListener('gesturestart',e=>{if(ui.full||(e.target.closest&&e.target.closest('#mount')))e.preventDefault()},{passive:false});
+document.addEventListener('gesturechange',e=>{if(ui.full)e.preventDefault()},{passive:false});
 document.addEventListener('pointerdown',e=>{
   if(e.pointerType==='mouse'||!inMount(e.target))return;
   tch.set(e.pointerId,{x:e.clientX,y:e.clientY});tmoved=false;
