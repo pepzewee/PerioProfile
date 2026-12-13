@@ -1129,7 +1129,11 @@ document.addEventListener('pointermove',e=>{
   }else if(lp.sl&&Math.hypot(e.clientX-lp.x,e.clientY-lp.y)>12){clearTimeout(lp.t);lp.t=null}
 },true);
 document.addEventListener('pointerup',e=>{
-  if(!lp.pts.has(e.pointerId))return;lp.pts.delete(e.pointerId);
+  if(!lp.pts.has(e.pointerId))return;
+  const rc=lp.pts.size===2&&!lp.drag&&lp.mid&&lp.sl?{sl:lp.sl,m:lpMid()}:null;
+  lp.pts.delete(e.pointerId);
+  if(rc){clearTimeout(lp.t);clearTimeout(lp.a);lp.t=lp.a=null;rc.sl.classList.remove('armed');lp.armed=false;lp.mid=null;
+    if(slotMenu(rc.sl,rc.m.x,rc.m.y)){lp.block=true;try{navigator.vibrate&&navigator.vibrate(10)}catch(_){}}return}
   if(lp.drag)lpEnd(true);
   else{clearTimeout(lp.t);clearTimeout(lp.a);lp.t=lp.a=null;if(lp.sl)lp.sl.classList.remove('armed');lp.armed=false;if(!lp.pts.size)lp.sl=null}
   if(!lp.pts.size)lp.sl=null;
