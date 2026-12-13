@@ -268,7 +268,7 @@ async function usageShow(){
     const q=(await(await api(API+'/about?fields=storageQuota')).json()).storageQuota||{};
     let tot=0,n=0,photos=0,pt='';
     do{const j=await(await api(API+'/files?spaces=appDataFolder&pageSize=1000&fields='+encodeURIComponent('nextPageToken,files(name,size)')+(pt?'&pageToken='+encodeURIComponent(pt):''))).json();
-      (j.files||[]).forEach(f=>{tot+=+f.size||0;n++;if(f.name.startsWith('img_'))photos++});pt=j.nextPageToken||''}while(pt);
+      (j.files||[]).forEach(f=>{tot+=+f.size||0;n++;if(f.name.startsWith('img_')&&!f.name.endsWith('~o'))photos++});pt=j.nextPageToken||''}while(pt);
     const used=+q.usage||0,lim=+q.limit||0,pct=lim?Math.min(100,used/lim*100):0;
     const mine=lim?tot/lim*100:0;
     el.innerHTML=(lim?`<div style="height:10px;border-radius:6px;background:#e3ecee;overflow:hidden;margin:4px 0"><i style="display:block;height:100%;width:${pct.toFixed(1)}%;background:${pct>90?'#dc2626':pct>75?'#d98a00':'#0f766e'}"></i></div>
@@ -350,13 +350,13 @@ async function run(){
     if(!await ask('This device has no patients, but Drive holds '+rdoc.state.patients.length+'. Replace the Drive copy with an empty list?','Replace Drive'))return false}
   if(dir==='up'&&!meta.localMod)meta.localMod=Date.now();
   const target=dir==='down'?normalize(rdoc.state):S;
-  const used=new Set();target.patients.forEach(p=>(p.images||[]).forEach(i=>used.add(i.id)));
+  const used=new Set();target.patients.forEach(p=>(p.images||[]).forEach(i=>{used.add(i.id);used.add(i.id+'~o')}));
   const have=new Set(await DB.keys('img'));
   /* photos are NOT downloaded here: they load when that patient is opened (fetchImg). Only pictures made on this device are uploaded. */
   const todo=[...used].filter(id=>have.has(id)&&!imgs[id]);let n=0;
   for(const id of todo){
     n++;set('busy','↑'+n+'/'+todo.length);
-    const u=await getImg(id);if(u)imgs[id]=await put('img_'+id,u)
+    const u=id.endsWith('~o')?await DB.get('img',id):await getImg(id);if(u)imgs[id]=await put('img_'+id,u)
   }
   if(dir==='up'){await put('state.json',JSON.stringify({app:'PerioProfile',v:1,mod:meta.localMod,state:S}),sf&&sf.id);meta.syncedMod=meta.localMod}
   if(dir==='down'){await applyRemote(rdoc);toast('Updated from Google Drive')}
@@ -557,12 +557,12 @@ document.addEventListener('keydown',e=>{
   const k=e.key.toLowerCase();
   if(k==='z'&&!e.shiftKey){e.preventDefault();undo()}else if((k==='z'&&e.shiftKey)||k==='y'){e.preventDefault();redo()}
 });
-async function gcImages(){const used=new Set();S.patients.forEach(p=>(p.images||[]).forEach(i=>used.add(i.id)));for(const k of await DB.keys('img'))if(!used.has(k))await DB.del('img',k)}
+async function gcImages(){const used=new Set();S.patients.forEach(p=>(p.images||[]).forEach(i=>used.add(i.id)));for(const k of await DB.keys('img'))if(!used.has(k.replace(/~o$/,'')))await DB.del('img',k)}
 
 /* ============ clipboard: paste pictures from outside, copy pictures from the mount ============ */
 let clip=null;
 async function filmBlob(s){
-  const u=await getImg(s.img);if(!u)return null;
+  const u=+s.ang?await getImg(s.img):await getImgHQ(s.img);if(!u)return null;
   const im=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=u});
   {const a=+s.ang||0,o=cropOri(s);if(a&&o){const r=rotOf(s),sw=r%180!==0,Wn=im.naturalWidth,Hn=im.naturalHeight,Wo=sw?Hn:Wn,Ho=sw?Wn:Hn,c=document.createElement('canvas');c.width=Math.round(o[2]*Wo);c.height=Math.round(o[3]*Ho);const x=c.getContext('2d');
     x.translate(c.width/2,c.height/2);x.rotate(a*Math.PI/180);x.translate((.5-(o[0]+o[2]/2))*Wo,(.5-(o[1]+o[3]/2))*Ho);x.scale(s.flip?-1:1,s.flipv?-1:1);x.rotate(r*Math.PI/180);
@@ -653,6 +653,7 @@ document.addEventListener('keydown',e=>{
   e.preventDefault();copyFilms();
 });
 function setSaved(t){const e=$('#sv');if(e)e.textContent=t}
+async function getImgHQ(id){let v=await DB.get('img',id+'~o');if(!v&&typeof GD!=='undefined'&&GD.fetchImg){v=await GD.fetchImg(id+'~o');delete imgMem[id+'~o']}return v||await getImg(id)}
 async function getImg(id){if(imgMem[id])return imgMem[id];let v=await DB.get('img',id);if(!v&&typeof GD!=='undefined'&&GD.fetchImg)v=await GD.fetchImg(id);if(v)imgMem[id]=v;return v}
 function hydrate(root=document){$$('img[data-img]',root).forEach(async el=>{if(el.dataset.done===el.dataset.img)return;const u=await getImg(el.dataset.img);if(u&&el.isConnected){el.src=u;el.dataset.done=el.dataset.img}})}
 
@@ -1061,10 +1062,12 @@ async function create(items,albumId){
 return{token,albums,newAlbum,upload,create,preload(){loadGIS().catch(()=>{})}};
 })();
 async function filmJpeg(s){
+  const edited=s.crop||(s.rot&&s.rot%360)||s.flip||s.flipv||(s.br&&s.br!==100)||(s.ct&&s.ct!==100)||s.inv||+s.ang;
+  if(!edited){const o=await DB.get('img',s.img+'~o')||(typeof GD!=='undefined'&&GD.fetchImg?await GD.fetchImg(s.img+'~o'):null);if(o&&/^data:image\/jpeg/i.test(o)){delete imgMem[s.img+'~o'];return await (await fetch(o)).blob()}}
   const b=await filmBlob(s);if(!b)return null;
   const bm=await createImageBitmap(b),c=document.createElement('canvas');c.width=bm.width;c.height=bm.height;
   const x=c.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,c.width,c.height);x.drawImage(bm,0,0);
-  return new Promise(res=>c.toBlob(res,'image/jpeg',.95));
+  return new Promise(res=>c.toBlob(res,'image/jpeg',.98));
 }
 function gpDialog(){
   const p=P(),m=curMount(p);if(!m)return;
@@ -1523,7 +1526,9 @@ function redateMenu(){
 async function importFiles(files){
   const p=P();let n=0,bad=0;const ids=[],srcs={};
   for(const f of files){if(!f.type.startsWith('image/')){bad++;continue}
-    try{const r=await shrink(f);const id=uid();imgMem[id]=r.url;await DB.set('img',id,r.url);const bd=await bestDate(f);srcs[bd.src]=(srcs[bd.src]||0)+1;p.images.push({id,name:f.name,date:bd.d,type:guessType(f.name),note:'',w:r.w,h:r.h});ids.push(id);n++}catch(e){bad++}}
+    try{const r=await shrink(f);const id=uid();imgMem[id]=r.url;await DB.set('img',id,r.url);
+      if(/^image\/(jpeg|png|webp)$/i.test(f.type)){try{const od=await new Promise(rs=>{const fr=new FileReader();fr.onload=()=>rs(fr.result);fr.onerror=()=>rs(null);fr.readAsDataURL(f)});if(od)await DB.set('img',id+'~o',od)}catch(e){}}
+      const bd=await bestDate(f);srcs[bd.src]=(srcs[bd.src]||0)+1;p.images.push({id,name:f.name,date:bd.d,type:guessType(f.name),note:'',w:r.w,h:r.h});ids.push(id);n++}catch(e){bad++}}
   save();if(isMountTab())refreshMount();
   {const miss=n-(srcs.metadata||0);if(miss>0){const parts=['file name','file date','today'].filter(k=>srcs[k]).map(k=>srcs[k]+' from the '+k.replace('today','current date'));setTimeout(()=>toast(miss+' of '+n+' photo'+(n===1?' has':'s have')+' no date in the metadata ('+parts.join(', ')+'). Press D to edit.'),900)}}
   if(bad)modal(`<p style="margin-top:0">${n} image(s) added. ${bad} file(s) could not be read (only common image formats like JPG/PNG are supported; DICOM isn't).</p><div class="btns"><button class="btn pri" onclick="closeModal()">OK</button></div>`);
@@ -1875,9 +1880,9 @@ function pdfPerio(doc,p,ch,W,H){
   T(doc,'PD = probing depth (mm), Rec = recession (+) / overgrowth (-), CAL = PD + Rec, BOP = bleeding on probing, PI = plaque. Sites per tooth shown left to right as on the screen chart.',10,y+1,7,{color:[110,125,135]});
 }
 async function slotJpeg(s,w,h,asCanvas,hq){
-  const u=await getImg(s.img);if(!u)return null;
+  const u=(hq&&!+s.ang)?await getImgHQ(s.img):await getImg(s.img);if(!u)return null;
   const im=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=u});
-  const k=hq?2400/Math.max(w,h):Math.min(15,2400/Math.max(w,h)),cw=Math.round(w*k),ch=Math.round(h*k),c=document.createElement('canvas');c.width=cw;c.height=ch;
+  const k=hq?Math.min(Math.max(2400,Math.min(6000,Math.max(im.naturalWidth,im.naturalHeight)))/Math.max(w,h),Math.sqrt(16e6/(w*h))):Math.min(15,2400/Math.max(w,h)),cw=Math.round(w*k),ch=Math.round(h*k),c=document.createElement('canvas');c.width=cw;c.height=ch;
   const x=c.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,cw,ch);
   {const a=+s.ang||0,o=cropOri(s);if(a&&o){const r=rotOf(s),sw=r%180!==0,Wn=im.naturalWidth,Hn=im.naturalHeight,Wo=sw?Hn:Wn,Ho=sw?Wn:Hn,sc=Math.min(cw/(o[2]*Wo),ch/(o[3]*Ho));
     x.save();x.translate(cw/2,ch/2);x.rotate(a*Math.PI/180);x.translate((.5-(o[0]+o[2]/2))*Wo*sc,(.5-(o[1]+o[3]/2))*Ho*sc);x.scale(s.flip?-1:1,s.flipv?-1:1);x.rotate(r*Math.PI/180);
@@ -2289,7 +2294,7 @@ document.addEventListener('click',async e=>{
     case 'pbulk-html':exportHtml(plv.sel.slice());break;
     case 'pbulk-del':{const ids=plv.sel.slice(),n=ids.length;if(!n)break;
       if(await ask('Delete '+n+' patient'+(n>1?'s':'')+' and all their charts, plans and images? This cannot be undone. (Tip: export a .html or backup first.)','Delete '+n)){
-        for(const x of S.patients.filter(x=>ids.includes(x.id)))for(const im of x.images){await DB.del('img',im.id);delete imgMem[im.id]}
+        for(const x of S.patients.filter(x=>ids.includes(x.id)))for(const im of x.images){await DB.del('img',im.id);await DB.del('img',im.id+'~o');delete imgMem[im.id]}
         S.patients=S.patients.filter(x=>!ids.includes(x.id));plv.sel=[];save();histInit();refreshList();toast('Deleted '+n+' patient'+(n>1?'s':''))}break}
     case 'new-patient':{const np=newPatient();save();view={page:'patient',pid:np.id,tab:'info',q:''};ui={chartId:null,mountId:null,selImg:null};render();const n=$('[data-f=name]');if(n)n.focus();break}
     case 'open':{const op=S.patients.find(x=>x.id===t.dataset.id),lv=op&&op.lastView,ok=lv&&op.mounts.some(x=>x.id===lv.mount);view={page:'patient',pid:t.dataset.id,tab:ok?lv.tab:'info',q:view.q};ui={chartId:null,mountId:ok?lv.mount:null,selImg:null};render();break}
@@ -2304,7 +2309,7 @@ document.addEventListener('click',async e=>{
     case 'loademb':{closeModal();if(await ask('Replace the data in this browser with the data stored in this file?','Replace')){await loadEmbedded('replace');view={page:'list',pid:null,tab:'info',q:''};render();setSaved('Loaded')}break}
     case 'import':$('#bfile').click();break;
     case 'wipe':if(await ask('Permanently delete ALL patients, charts and images from this browser?','Delete everything')){await DB.clear();for(const k in imgMem)delete imgMem[k];S={v:1,patients:[],settings:S.settings,nextHN:1};await DB.set('kv','state',S);histInit();view={page:'list',pid:null,tab:'info',q:''};closeModal();render()}break;
-    case 'del-patient':if(await ask('Delete '+pname(p)+' and all their charts, plans and films?')){for(const im of p.images){await DB.del('img',im.id);delete imgMem[im.id]}S.patients=S.patients.filter(x=>x!==p);save();histInit();view={page:'list',pid:null,tab:'info',q:''};render()}break;
+    case 'del-patient':if(await ask('Delete '+pname(p)+' and all their charts, plans and films?')){for(const im of p.images){await DB.del('img',im.id);await DB.del('img',im.id+'~o');delete imgMem[im.id]}S.patients=S.patients.filter(x=>x!==p);save();histInit();view={page:'list',pid:null,tab:'info',q:''};render()}break;
     case 'exp':exportMountsDialog();break;
     case 'gpup':gpDialog();break;
     case 'pdf':isMountTab()?exportMountsDialog():exportPdf();break;
