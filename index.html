@@ -1061,13 +1061,52 @@ async function create(items,albumId){
 }
 return{token,albums,newAlbum,upload,create,preload(){loadGIS().catch(()=>{})}};
 })();
+/* ---- keep the photo's metadata (EXIF: date taken, camera, lens, GPS…) when uploading ---- */
+function exifPatch(u,opt){
+  /* finds the EXIF block of a JPEG (Uint8Array), optionally sets the orientation to "upright" and the date taken; returns [start,end] of the APP1 segment */
+  let o=2;if(u[0]!==0xFF||u[1]!==0xD8)return null;
+  while(o+4<u.length&&u[o]===0xFF){
+    const mk=u[o+1],L=(u[o+2]<<8)|u[o+3];if(mk===0xDA)break;
+    if(mk===0xE1&&u[o+4]===0x45&&u[o+5]===0x78&&u[o+6]===0x69&&u[o+7]===0x66){
+      const t=o+10,le=u[t]===0x49,r16=p=>le?u[p]|(u[p+1]<<8):(u[p]<<8)|u[p+1],r32=p=>le?(u[p]|(u[p+1]<<8)|(u[p+2]<<16)|(u[p+3]<<24))>>>0:((u[p]<<24)|(u[p+1]<<16)|(u[p+2]<<8)|u[p+3])>>>0,
+        w16=(p,v)=>{if(le){u[p]=v&255;u[p+1]=v>>8}else{u[p]=v>>8;u[p+1]=v&255}};
+      const walk=(ifd,depth)=>{if(depth>2||ifd+2>o+2+L)return;const n=r16(ifd);
+        for(let i=0;i<n;i++){const e=ifd+2+12*i;if(e+12>o+2+L)break;const tag=r16(e),type=r16(e+2),cnt=r32(e+4);
+          if(tag===0x0112&&opt&&opt.upright)w16(e+8,1);
+          if((tag===0x0132||tag===0x9003||tag===0x9004)&&type===2&&cnt>=19&&opt&&opt.date){const vo=t+r32(e+8);if(vo+10<=o+2+L)for(let k=0;k<10;k++)u[vo+k]=opt.date.charCodeAt(k)}
+          if(tag===0x8769)walk(t+r32(e+8),depth+1)}};
+      try{walk(t+r32(t+4),0)}catch(e){}
+      return[o,o+2+L];
+    }
+    o+=2+L;
+  }
+  return null;
+}
+function minimalExif(date){
+  const d=(date||'').replace(/-/g,':');if(!/^\d{4}:\d\d:\d\d$/.test(d))return null;
+  const dt=d+' 12:00:00\0',b=[0xFF,0xE1,0,72,0x45,0x78,0x69,0x66,0,0,0x4D,0x4D,0,0x2A,0,0,0,8,
+    0,1,0x87,0x69,0,4,0,0,0,1,0,0,0,26,0,0,0,0,
+    0,1,0x90,0x03,0,2,0,0,0,20,0,0,0,44,0,0,0,0];
+  for(let i=0;i<dt.length;i++)b.push(dt.charCodeAt(i));
+  return new Uint8Array(b);
+}
+function injectExif(jpg,seg){const out=new Uint8Array(jpg.length+seg.length);out.set(jpg.subarray(0,2),0);out.set(seg,2);out.set(jpg.subarray(2),2+seg.length);return out}
 async function filmJpeg(s){
+  const meta=P().images.find(o=>o.id===s.img),date=meta&&/^\d{4}-\d\d-\d\d$/.test(meta.date||'')?meta.date.replace(/-/g,':'):null;
+  const o=await DB.get('img',s.img+'~o')||(typeof GD!=='undefined'&&GD.fetchImg?await GD.fetchImg(s.img+'~o'):null);delete imgMem[s.img+'~o'];
+  const isJpg=!!o&&/^data:image\/jpeg/i.test(o);
   const edited=s.crop||(s.rot&&s.rot%360)||s.flip||s.flipv||(s.br&&s.br!==100)||(s.ct&&s.ct!==100)||s.inv||+s.ang;
-  if(!edited){const o=await DB.get('img',s.img+'~o')||(typeof GD!=='undefined'&&GD.fetchImg?await GD.fetchImg(s.img+'~o'):null);if(o&&/^data:image\/jpeg/i.test(o)){delete imgMem[s.img+'~o'];return await (await fetch(o)).blob()}}
+  const raw=isJpg?new Uint8Array(await (await (await fetch(o)).blob()).arrayBuffer()):null;
+  if(!edited&&raw){exifPatch(raw,{date});return new Blob([raw],{type:'image/jpeg'})}
   const b=await filmBlob(s);if(!b)return null;
   const bm=await createImageBitmap(b),c=document.createElement('canvas');c.width=bm.width;c.height=bm.height;
   const x=c.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,c.width,c.height);x.drawImage(bm,0,0);
-  return new Promise(res=>c.toBlob(res,'image/jpeg',.98));
+  const jb=await new Promise(res=>c.toBlob(res,'image/jpeg',.98));
+  let seg=null;
+  if(raw){const r=exifPatch(raw,{upright:true,date});if(r)seg=raw.slice(r[0],r[1])}
+  if(!seg)seg=minimalExif(meta&&meta.date);
+  if(!seg)return jb;
+  return new Blob([injectExif(new Uint8Array(await jb.arrayBuffer()),seg)],{type:'image/jpeg'});
 }
 function gpDialog(){
   const p=P(),m=curMount(p);if(!m)return;
