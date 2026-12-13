@@ -1329,7 +1329,8 @@ document.addEventListener('pointermove',e=>{
   if(lp.pts.size>=2&&lp.sl){
     const m=lpMid();
     if(lp.drag){e.preventDefault();lpMove(m.x,m.y);return}
-    if(lp.armed){if(Math.hypot(m.x-lp.mid.x,m.y-lp.mid.y)>6){lp.x=m.x;lp.y=m.y;lpStart()}}
+    if(lp.armed&&lp.mid&&Math.abs(m.d-lp.mid.d)>14){lp.armed=false;lp.sl.classList.remove('armed');clearTimeout(lp.a);lp.a=null;lp.mid=null}
+    else if(lp.armed){if(Math.hypot(m.x-lp.mid.x,m.y-lp.mid.y)>10){lp.x=m.x;lp.y=m.y;lpStart()}}
     else if(lp.mid&&(Math.abs(m.d-lp.mid.d)>18||Math.hypot(m.x-lp.mid.x,m.y-lp.mid.y)>14)){clearTimeout(lp.a);lp.a=null;lp.mid=null}
   }else if(lp.sl&&Math.hypot(e.clientX-lp.x,e.clientY-lp.y)>12){clearTimeout(lp.t);lp.t=null}
 },true);
