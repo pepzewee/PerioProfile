@@ -1073,7 +1073,7 @@ function exifPatch(u,opt){
       const walk=(ifd,depth)=>{if(depth>2||ifd+2>o+2+L)return;const n=r16(ifd);
         for(let i=0;i<n;i++){const e=ifd+2+12*i;if(e+12>o+2+L)break;const tag=r16(e),type=r16(e+2),cnt=r32(e+4);
           if(tag===0x0112&&opt&&opt.upright)w16(e+8,1);
-          if((tag===0x0132||tag===0x9003||tag===0x9004)&&type===2&&cnt>=19&&opt&&opt.date){const vo=t+r32(e+8);if(vo+10<=o+2+L)for(let k=0;k<10;k++)u[vo+k]=opt.date.charCodeAt(k)}
+          if((tag===0x0132||tag===0x9003||tag===0x9004)&&type===2&&cnt>=19&&opt&&opt.date){const vo=t+r32(e+8);if(vo+10<=o+2+L)for(let k=0;k<opt.date.length;k++)u[vo+k]=opt.date.charCodeAt(k)}
           if(tag===0x8769)walk(t+r32(e+8),depth+1)}};
       try{walk(t+r32(t+4),0)}catch(e){}
       return[o,o+2+L];
@@ -1082,17 +1082,17 @@ function exifPatch(u,opt){
   }
   return null;
 }
-function minimalExif(date){
-  const d=(date||'').replace(/-/g,':');if(!/^\d{4}:\d\d:\d\d$/.test(d))return null;
-  const dt=d+' 12:00:00\0',b=[0xFF,0xE1,0,72,0x45,0x78,0x69,0x66,0,0,0x4D,0x4D,0,0x2A,0,0,0,8,
+function minimalExif(stamp){
+  if(!/^\d{4}:\d\d:\d\d \d\d:\d\d:\d\d$/.test(stamp||''))return null;
+  const dt=stamp+'\0',b=[0xFF,0xE1,0,72,0x45,0x78,0x69,0x66,0,0,0x4D,0x4D,0,0x2A,0,0,0,8,
     0,1,0x87,0x69,0,4,0,0,0,1,0,0,0,26,0,0,0,0,
     0,1,0x90,0x03,0,2,0,0,0,20,0,0,0,44,0,0,0,0];
   for(let i=0;i<dt.length;i++)b.push(dt.charCodeAt(i));
   return new Uint8Array(b);
 }
 function injectExif(jpg,seg){const out=new Uint8Array(jpg.length+seg.length);out.set(jpg.subarray(0,2),0);out.set(seg,2);out.set(jpg.subarray(2),2+seg.length);return out}
-async function filmJpeg(s){
-  const meta=P().images.find(o=>o.id===s.img),date=meta&&/^\d{4}-\d\d-\d\d$/.test(meta.date||'')?meta.date.replace(/-/g,':'):null;
+async function filmJpeg(s,stamp){
+  const meta=P().images.find(o=>o.id===s.img),date=stamp||null;
   const o=await DB.get('img',s.img+'~o')||(typeof GD!=='undefined'&&GD.fetchImg?await GD.fetchImg(s.img+'~o'):null);delete imgMem[s.img+'~o'];
   const isJpg=!!o&&/^data:image\/jpeg/i.test(o);
   const edited=s.crop||(s.rot&&s.rot%360)||s.flip||s.flipv||(s.br&&s.br!==100)||(s.ct&&s.ct!==100)||s.inv||+s.ang;
@@ -1104,7 +1104,7 @@ async function filmJpeg(s){
   const jb=await new Promise(res=>c.toBlob(res,'image/jpeg',.98));
   let seg=null;
   if(raw){const r=exifPatch(raw,{upright:true,date});if(r)seg=raw.slice(r[0],r[1])}
-  if(!seg)seg=minimalExif(meta&&meta.date);
+  if(!seg)seg=minimalExif(stamp);
   if(!seg)return jb;
   return new Blob([injectExif(new Uint8Array(await jb.arrayBuffer()),seg)],{type:'image/jpeg'});
 }
@@ -1137,7 +1137,7 @@ function gpDialog(){
       d.querySelector('[name=gpa][value=old]').checked=true;$d('#gp-new').disabled=true;sel.disabled=false;st.textContent=a.length+' album'+(a.length===1?'':'s')+' found'}
     catch(e){st.textContent='⚠ '+(e.message||e)}};
   $d('#gp-go').onclick=async()=>{
-    const again=!!($d('#gp-again')&&$d('#gp-again').checked),todo=ids.filter(i=>again||!m.slots[i].gp);
+    const again=!!($d('#gp-again')&&$d('#gp-again').checked),todo=ids.filter(i=>again||!m.slots[i].gp).sort((a,b)=>a-b);
     if(!todo.length){st.textContent='Everything here is already uploaded.';return}
     const md=mode(),old=md==='old',none=md==='none',title=$d('#gp-new').value.trim();
     if(md==='new'&&!title){st.textContent='Type an album name.';return}
@@ -1149,10 +1149,16 @@ function gpDialog(){
       if(none){albumId=null;albumName='library'}
       else if(old){albumId=sel.value;albumName=sel.selectedOptions[0].textContent}
       else{st.textContent='Creating album…';albumId=(await GP.newAlbum(title)).id;albumName=title}
-      const items=[];
+      const items=[];let lastDt=null;
       for(let k=0;k<todo.length;k++){
         st.textContent='Uploading '+(k+1)+' / '+todo.length+'…';
-        const i=todo[k],s=m.slots[i],b=await filmJpeg(s);if(!b)continue;
+        const i=todo[k],s=m.slots[i],im0=p.images.find(o=>o.id===s.img);
+        /* unique, increasing 'date taken' in frame order so Google Photos keeps the mount sequence */
+        let stamp=null;if(im0&&/^\d{4}-\d\d-\d\d$/.test(im0.date||'')){
+          const hm=/^\d\d:\d\d$/.test(im0.time||'')?im0.time:'12:00';let dt=new Date(im0.date+'T'+hm+':00Z');
+          if(lastDt&&dt<=lastDt&&dt.toISOString().slice(0,10)===lastDt.toISOString().slice(0,10))dt=new Date(lastDt.getTime()+1000);
+          lastDt=dt;stamp=dt.toISOString().slice(0,19).replace(/-/g,':').replace('T',' ')}
+        const b=await filmJpeg(s,stamp);if(!b)continue;
         const im=p.images.find(o=>o.id===s.img),lab=slotLabelOf(m,i)||'',nm=safeName([lab||W,im&&im.date,i+1].filter(Boolean).join('-'))+'.jpg';
         items.push({i,name:nm,desc:[lab,im&&im.date].filter(Boolean).join(' · '),t:await GP.upload(b,nm)});
       }
