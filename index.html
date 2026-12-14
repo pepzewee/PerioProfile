@@ -580,7 +580,7 @@ function sharpenCanvas(c,amt){
   for(let i=0;i<d.length;i+=4){d[i]+=a*(d[i]-b[i]);d[i+1]+=a*(d[i+1]-b[i+1]);d[i+2]+=a*(d[i+2]-b[i+2])}
   x.putImageData(id,0,0)}
 async function filmBlob(s){
-  const u=+s.ang?await getImg(s.img):await getImgHQ(s.img);if(!u)return null;
+  const u=await getImgHQ(s.img);if(!u)return null;
   const im=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=u});
   {const a=+s.ang||0,o=cropOri(s);if(a&&o){const r=rotOf(s),sw=r%180!==0,Wn=im.naturalWidth,Hn=im.naturalHeight,Wo=sw?Hn:Wn,Ho=sw?Wn:Hn,c=document.createElement('canvas');c.width=Math.round(o[2]*Wo);c.height=Math.round(o[3]*Ho);const x=c.getContext('2d');
     x.translate(c.width/2,c.height/2);x.rotate(a*Math.PI/180);x.translate((.5-(o[0]+o[2]/2))*Wo,(.5-(o[1]+o[3]/2))*Ho);x.scale(s.flip?-1:1,s.flipv?-1:1);x.rotate(r*Math.PI/180);
@@ -1984,7 +1984,7 @@ function pdfPerio(doc,p,ch,W,H){
   T(doc,'PD = probing depth (mm), Rec = recession (+) / overgrowth (-), CAL = PD + Rec, BOP = bleeding on probing, PI = plaque. Sites per tooth shown left to right as on the screen chart.',10,y+1,7,{color:[110,125,135]});
 }
 async function slotJpeg(s,w,h,asCanvas,hq){
-  const u=(hq&&!+s.ang)?await getImgHQ(s.img):await getImg(s.img);if(!u)return null;
+  const u=hq?await getImgHQ(s.img):await getImg(s.img);if(!u)return null;
   const im=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=u});
   const k=hq?Math.min(Math.max(2400,Math.max(im.naturalWidth,im.naturalHeight))/Math.max(w,h),Math.sqrt((/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)?16e6:100e6)/(w*h))):Math.min(15,2400/Math.max(w,h)),cw=Math.round(w*k),ch=Math.round(h*k),c=document.createElement('canvas');c.width=cw;c.height=ch;
   const x=c.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,cw,ch);
