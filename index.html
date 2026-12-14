@@ -1126,6 +1126,41 @@ async function filmJpeg(s,stamp){
   if(!seg)return jb;
   return new Blob([injectExif(new Uint8Array(await jb.arrayBuffer()),seg)],{type:'image/jpeg'});
 }
+/* background upload: a small progress chip at the bottom, a notice when it is finished */
+function gpChip(txt,ms,bad){
+  let c=document.getElementById('gp-chip');
+  if(!c){c=document.createElement('div');c.id='gp-chip';c.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:100000;max-width:92vw;background:#0f1f26;color:#fff;border:1px solid #334;border-radius:999px;padding:8px 16px;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.4);display:flex;gap:10px;align-items:center';document.body.appendChild(c)}
+  c.style.background=bad?'#7f1d1d':'#0f1f26';c.innerHTML='<span></span>'+(ms?'<button style="background:none;border:0;color:#fff;font-size:16px;cursor:pointer" aria-label="Close">✕</button>':'');
+  c.firstChild.textContent=txt;clearTimeout(c._t);
+  if(ms){c.lastChild.onclick=()=>c.remove();c._t=setTimeout(()=>c.remove(),ms)}
+}
+async function runUpload(p,m,W,todo,albumId,albumName,none){
+  GP.busy=true;const warn=e=>{e.preventDefault();e.returnValue=''};window.addEventListener('beforeunload',warn);
+  try{
+    const items=[];let lastDt=null;
+    for(let k=0;k<todo.length;k++){
+      gpChip('⬆ Uploading to Google Photos… '+(k+1)+' / '+todo.length);
+      const i=todo[k],s=m.slots[i];if(!s)continue;const im0=p.images.find(o=>o.id===s.img);
+      /* unique, increasing 'date taken' in frame order so Google Photos keeps the mount sequence */
+      let stamp=null;if(im0&&/^\d{4}-\d\d-\d\d$/.test(im0.date||'')){
+        const hm=/^\d\d:\d\d$/.test(im0.time||'')?im0.time:'12:00';let dt=new Date(im0.date+'T'+hm+':00Z');
+        if(lastDt&&dt<=lastDt&&dt.toISOString().slice(0,10)===lastDt.toISOString().slice(0,10))dt=new Date(lastDt.getTime()+1000);
+        lastDt=dt;stamp=dt.toISOString().slice(0,19).replace(/-/g,':').replace('T',' ')}
+      const b=await filmJpeg(s,stamp);if(!b)continue;
+      const lab=slotLabelOf(m,i)||'',nm=safeName([lab||W,im0&&im0.date,i+1].filter(Boolean).join('-'))+'.jpg';
+      items.push({i,name:nm,desc:[lab,im0&&im0.date].filter(Boolean).join(' · '),t:await GP.upload(b,nm)});
+    }
+    gpChip('⬆ Adding to Google Photos…');
+    const ok=await GP.create(items,albumId);let n=0;
+    items.forEach((it,k)=>{if(ok[k]&&m.slots[it.i]){m.slots[it.i].gp={t:Date.now(),a:none?'':albumName};n++}});
+    save();try{if(isMountTab()&&curMount(P())===m)refreshMount()}catch(_){}
+    const msg=n===items.length?'✓ Uploaded '+n+' '+(n===1?'photo':'photos')+' to Google Photos'+(none?'':' › '+albumName):'Uploaded '+n+' of '+items.length+' – some failed, try again';
+    gpChip(msg,12000,n!==items.length);
+    try{if('Notification' in window&&Notification.permission==='granted'&&document.hidden)new Notification('PerioProfile',{body:msg})}catch(_){}
+    try{navigator.vibrate&&navigator.vibrate(30)}catch(_){}
+  }catch(e){gpChip('⚠ Google Photos upload stopped: '+(e.message||e),15000,true)}
+  finally{GP.busy=false;window.removeEventListener('beforeunload',warn)}
+}
 function gpDialog(){
   const p=P(),m=curMount(p);if(!m)return;
   let ids=selFilms(m).slice().sort((a,b)=>a-b);const whole=!ids.length;
@@ -1160,31 +1195,17 @@ function gpDialog(){
     const md=mode(),old=md==='old',none=md==='none',title=$d('#gp-new').value.trim();
     if(md==='new'&&!title){st.textContent='Type an album name.';return}
     if(old&&!sel.value){st.textContent='Choose an album (tap Load albums).';return}
+    if(GP.busy){st.textContent='An upload is already running – wait until it finishes.';return}
     const go=$d('#gp-go');go.disabled=true;
     try{
       st.textContent='Signing in…';await GP.token();
+      if('Notification' in window&&Notification.permission==='default'){try{Notification.requestPermission()}catch(_){}}
       let albumId,albumName;
       if(none){albumId=null;albumName='library'}
       else if(old){albumId=sel.value;albumName=sel.selectedOptions[0].textContent}
       else{st.textContent='Creating album…';albumId=(await GP.newAlbum(title)).id;albumName=title}
-      const items=[];let lastDt=null;
-      for(let k=0;k<todo.length;k++){
-        st.textContent='Uploading '+(k+1)+' / '+todo.length+'…';
-        const i=todo[k],s=m.slots[i],im0=p.images.find(o=>o.id===s.img);
-        /* unique, increasing 'date taken' in frame order so Google Photos keeps the mount sequence */
-        let stamp=null;if(im0&&/^\d{4}-\d\d-\d\d$/.test(im0.date||'')){
-          const hm=/^\d\d:\d\d$/.test(im0.time||'')?im0.time:'12:00';let dt=new Date(im0.date+'T'+hm+':00Z');
-          if(lastDt&&dt<=lastDt&&dt.toISOString().slice(0,10)===lastDt.toISOString().slice(0,10))dt=new Date(lastDt.getTime()+1000);
-          lastDt=dt;stamp=dt.toISOString().slice(0,19).replace(/-/g,':').replace('T',' ')}
-        const b=await filmJpeg(s,stamp);if(!b)continue;
-        const im=p.images.find(o=>o.id===s.img),lab=slotLabelOf(m,i)||'',nm=safeName([lab||W,im&&im.date,i+1].filter(Boolean).join('-'))+'.jpg';
-        items.push({i,name:nm,desc:[lab,im&&im.date].filter(Boolean).join(' · '),t:await GP.upload(b,nm)});
-      }
-      st.textContent='Adding to album…';
-      const ok=await GP.create(items,albumId);let n=0;
-      items.forEach((it,k)=>{if(ok[k]){m.slots[it.i].gp={t:Date.now(),a:none?'':albumName};n++}});
-      save();refreshMount();closeModal();
-      toast(n===items.length?'Uploaded '+n+' to Google Photos'+(none?'':' › '+albumName):'Uploaded '+n+' of '+items.length+' – some failed, try again');
+      closeModal();
+      runUpload(p,m,W,todo,albumId,albumName,none);   /* keeps going in the background */
     }catch(e){st.textContent='⚠ '+(e.message||e);go.disabled=false}
   };
 }
