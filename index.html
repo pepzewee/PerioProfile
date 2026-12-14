@@ -1119,7 +1119,7 @@ async function filmJpeg(s,stamp){
   const b=await filmBlob(s);if(!b)return null;
   const bm=await createImageBitmap(b),c=document.createElement('canvas');c.width=bm.width;c.height=bm.height;
   const x=c.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,c.width,c.height);x.drawImage(bm,0,0);
-  const jb=await new Promise(res=>c.toBlob(res,'image/jpeg',.98));
+  const jb=await new Promise(res=>c.toBlob(res,'image/jpeg',1));
   let seg=null;
   if(raw){const r=exifPatch(raw,{upright:true,date});if(r)seg=raw.slice(r[0],r[1])}
   if(!seg)seg=minimalExif(stamp);
@@ -1492,7 +1492,7 @@ function slotHtml(p,m,idx,def){
   return `<div class="slot${s?' has':''}${SEL().includes(idx)?' sel':''}" data-slot="${idx}" title="${esc(lab)}" style="${def.free?`left:${def.free.x}%;top:${def.free.y}%;width:${def.free.w}%;height:${def.free.h}%`:st?`flex:${ar.toFixed(4)} 1 0%;aspect-ratio:${ar.toFixed(4)}`:`aspect-ratio:${cellAr.toFixed(4)}`}"><div class="fb" style="width:${fbw}%;aspect-ratio:${ar.toFixed(4)}">${s?`<img data-img="${s.img}"${fk?` data-fk="${fk[0].toFixed(4)},${fk[1].toFixed(4)}"`:''} style="${imgStyle(s,fk)}" draggable="true" data-dragslot="${idx}" alt="">${m.showDates!==false?`<span class="sdate">${esc(dtTxt(m,meta))}</span>`:''}${lab&&m.showLabels!==false?`<span class="slabel">${esc(lab)}</span>`:''}${s&&s.gp?`<span class="gpb" title="Uploaded to Google Photos${s.gp.a?' › '+esc(s.gp.a):''} (${esc(new Date(s.gp.t).toLocaleDateString())})"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M19.4 10.1A7 7 0 0 0 6 8.6 5 5 0 0 0 6.5 18.5h12a4 4 0 0 0 .9-8.4z" fill="#1a73e8"/><path d="M9 13.5l2.2 2.2L15.5 11" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span>`:''}`:`<span class="ph">${lab?esc(lab)+'<br>':''}<small>drop image or click to choose</small></span>`}</div></div>`;
 }
 function refreshMount(){const p=P(),m=curMount(p),e=$('#mount');if(m)ui.sel=SEL().filter(i=>m.slots[i]);if(e&&m){e.classList.toggle('stitch',!!m.stitch);e.classList.toggle('hideblank',!!m.hideBlank);e.innerHTML=mountHtml(p,m);hydrate(e)}const ad=$('#adj');if(ad&&m)ad.innerHTML=adjHtml(p,m);const xb=$('#xbar');if(xb&&m)xb.innerHTML=xbarHtml(p,m);const fn=$('#fsname');if(fn&&m)fn.innerHTML=fsName(m)}
-function shrink(f){return new Promise((res,rej)=>{const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{const M=2400;let w=im.naturalWidth,h=im.naturalHeight;const k=Math.min(1,M/Math.max(w,h));w=Math.round(w*k);h=Math.round(h*k);const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(im,0,0,w,h);URL.revokeObjectURL(u);res({url:c.toDataURL('image/jpeg',.92),w,h})};im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('bad image'))};im.src=u})}
+function shrink(f){return new Promise((res,rej)=>{const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{const M=2400;let w=im.naturalWidth,h=im.naturalHeight;const k=Math.min(1,M/Math.max(w,h));w=Math.round(w*k);h=Math.round(h*k);const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(im,0,0,w,h);URL.revokeObjectURL(u);res({url:c.toDataURL('image/jpeg',.98),w,h})};im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('bad image'))};im.src=u})}
 const guessType=n=>{n=n.toLowerCase();return /bw|bite/.test(n)?'Bitewing':/pano|opg/.test(n)?'Panoramic':/ceph/.test(n)?'Cephalometric':/cbct/.test(n)?'CBCT slice':'Periapical'};
 /* date a photo was taken: read the EXIF "date taken" from a JPEG (the app re-encodes images, which drops EXIF, so read it from the original file) */
 const readBuf=b=>b.arrayBuffer?b.arrayBuffer():new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=()=>rej(r.error);r.readAsArrayBuffer(b)});
@@ -1861,7 +1861,7 @@ function openViewer(idx){
   const d=document.createElement('div');d.className='ov dark';d.id='viewer';d.dataset.idx=idx;
   d.innerHTML=`<div class="vbar"><b>${esc(slotLabelOf(m,idx)||(FW()==='photo'?'Photo':'Film'))} <span style="font-weight:400;opacity:.7;font-size:12px">${(()=>{const f=Object.keys(m.slots).map(Number).sort((a,b)=>a-b);return f.length>1?(f.indexOf(idx)+1)+' / '+f.length:''})()}</span></b><label>Brightness <input type="range" min="30" max="250" data-v="br" value="${s.br||100}"></label><label>Contrast <input type="range" min="30" max="300" data-v="ct" value="${s.ct||100}"></label><label>Unblur <input type="range" min="0" max="100" step="5" data-v="sh" value="${s.sh||0}"></label><label><input type="checkbox" data-v="inv" ${s.inv?'checked':''}> Invert</label><button class="btn" data-v="rot">↻</button><button class="btn" data-v="flip" title="Flip horizontally">⇋</button><button class="btn" data-v="flipv" title="Flip vertically">⇅</button><button class="btn" data-v="crop" title="Crop, zoom and rotate by degrees">✂ Crop</button><button class="btn" data-v="save" title="Save this image to your device">💾 Save</button><button class="btn" data-v="zin">＋</button><button class="btn" data-v="zout">－</button><button class="btn" data-v="reset">Reset</button><div class="sp" style="flex:1"></div><button class="btn" data-v="close">Close ✕</button></div><div class="stage" id="stage"><div class="zoom" id="zoom"><img data-img="${s.img}" alt=""></div></div>`;
   host().appendChild(d);hydrate(d);
-  const img=$('img',d),zoom=$('#zoom',d),stage=$('#stage',d);let z=1,tx=0,ty=0;
+  const img=$('img',d),zoom=$('#zoom',d),stage=$('#stage',d);let z=1,tx=0,ty=0;getImgHQ(s.img).then(u=>{if(u&&img.isConnected&&img.src!==u)img.src=u}).catch(()=>{});
   const frameBox=()=>{const c=cropRect(s);if(!c){zoom.style.cssText='';return ''}
     const im=p.images.find(i=>i.id===s.img),sw=rotOf(s)%180!==0,iw=im.w*c.w,ih=im.h*c.h,ar=sw?ih/iw:iw/ih;
     zoom.style.cssText=`inset:auto;left:50%;top:50%;width:min(100cqw,calc(100cqh*${ar.toFixed(5)}));height:min(100cqh,calc(100cqw/${ar.toFixed(5)}));container-type:size;overflow:hidden`;return 'translate(-50%,-50%) '};
@@ -1986,17 +1986,17 @@ function pdfPerio(doc,p,ch,W,H){
 async function slotJpeg(s,w,h,asCanvas,hq){
   const u=(hq&&!+s.ang)?await getImgHQ(s.img):await getImg(s.img);if(!u)return null;
   const im=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=u});
-  const k=hq?Math.min(Math.max(2400,Math.min(6000,Math.max(im.naturalWidth,im.naturalHeight)))/Math.max(w,h),Math.sqrt(16e6/(w*h))):Math.min(15,2400/Math.max(w,h)),cw=Math.round(w*k),ch=Math.round(h*k),c=document.createElement('canvas');c.width=cw;c.height=ch;
+  const k=hq?Math.min(Math.max(2400,Math.max(im.naturalWidth,im.naturalHeight))/Math.max(w,h),Math.sqrt((/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)?16e6:100e6)/(w*h))):Math.min(15,2400/Math.max(w,h)),cw=Math.round(w*k),ch=Math.round(h*k),c=document.createElement('canvas');c.width=cw;c.height=ch;
   const x=c.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,cw,ch);
   {const a=+s.ang||0,o=cropOri(s);if(a&&o){const r=rotOf(s),sw=r%180!==0,Wn=im.naturalWidth,Hn=im.naturalHeight,Wo=sw?Hn:Wn,Ho=sw?Wn:Hn,sc=Math.min(cw/(o[2]*Wo),ch/(o[3]*Ho));
     x.save();x.translate(cw/2,ch/2);x.rotate(a*Math.PI/180);x.translate((.5-(o[0]+o[2]/2))*Wo*sc,(.5-(o[1]+o[3]/2))*Ho*sc);x.scale(s.flip?-1:1,s.flipv?-1:1);x.rotate(r*Math.PI/180);
     try{x.filter=`brightness(${s.br||100}%) contrast(${s.ct||100}%) invert(${s.inv?1:0})`}catch(e){}
-    x.drawImage(im,-Wn*sc/2,-Hn*sc/2,Wn*sc,Hn*sc);x.restore();sharpenCanvas(c,s.sh);return asCanvas?c:c.toDataURL('image/jpeg',hq?.97:.9)}}
+    x.drawImage(im,-Wn*sc/2,-Hn*sc/2,Wn*sc,Hn*sc);x.restore();sharpenCanvas(c,s.sh);return asCanvas?c:c.toDataURL('image/jpeg',hq?1:.9)}}
   const r=((s.rot||0)%360+360)%360,sw=r%180!==0,cr=cropRect(s)||{x:0,y:0,w:1,h:1},sx=cr.x*im.naturalWidth,sy=cr.y*im.naturalHeight,sW=cr.w*im.naturalWidth,sH=cr.h*im.naturalHeight,bw=sw?ch:cw,bh=sw?cw:ch,sc=Math.min(bw/sW,bh/sH);
   x.save();x.translate(cw/2,ch/2);x.scale(s.flip?-1:1,s.flipv?-1:1);x.rotate(r*Math.PI/180);
   try{x.filter=`brightness(${s.br||100}%) contrast(${s.ct||100}%) invert(${s.inv?1:0})`}catch(e){}
   x.drawImage(im,sx,sy,sW,sH,-sW*sc/2,-sH*sc/2,sW*sc,sH*sc);x.restore();sharpenCanvas(c,s.sh);
-  return asCanvas?c:c.toDataURL('image/jpeg',hq?.97:.9);
+  return asCanvas?c:c.toDataURL('image/jpeg',hq?1:.9);
 }
 async function pdfMount(doc,p,m,W,H){
   let y=pdfHead(doc,p,(mkind(m)==='photo'?'Photographs':'Radiographs')+'  ·  '+m.date,W);
