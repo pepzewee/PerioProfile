@@ -561,18 +561,36 @@ async function gcImages(){const used=new Set();S.patients.forEach(p=>(p.images||
 
 /* ============ clipboard: paste pictures from outside, copy pictures from the mount ============ */
 let clip=null;
+/* ===== unblur / sharpen: unsharp mask. screen = SVG filter, exports = pixel maths ===== */
+const shf=s=>{const v=Math.round((+s.sh||0)/5)*5;return v>0?' url(#pp-sh-'+Math.min(100,v)+')':''};
+(()=>{let h='<svg width="0" height="0" style="position:absolute;pointer-events:none" aria-hidden="true"><defs>';
+  for(let v=5;v<=100;v+=5){const a=(v/100*2.2).toFixed(3);h+=`<filter id="pp-sh-${v}" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%"><feGaussianBlur in="SourceGraphic" stdDeviation="0.9" result="b"/><feComposite in="SourceGraphic" in2="b" operator="arithmetic" k1="0" k2="${(1+ +a).toFixed(3)}" k3="-${a}" k4="0"/></filter>`}
+  const d=document.createElement('div');d.innerHTML=h+'</defs></svg>';(document.body||document.documentElement).appendChild(d.firstChild)})();
+function boxBlurRGB(src,w,h,r){
+  const n=2*r+1,t=new Uint8ClampedArray(src.length),o=new Uint8ClampedArray(src.length);
+  for(let y=0;y<h;y++){const row=y*w*4;for(let c=0;c<3;c++){let sum=0;for(let i=-r;i<=r;i++)sum+=src[row+Math.min(w-1,Math.max(0,i))*4+c];
+    for(let x=0;x<w;x++){t[row+x*4+c]=sum/n;sum+=src[row+Math.min(w-1,x+r+1)*4+c]-src[row+Math.max(0,x-r)*4+c]}}}
+  for(let x=0;x<w;x++){for(let c=0;c<3;c++){let sum=0;for(let i=-r;i<=r;i++)sum+=t[Math.min(h-1,Math.max(0,i))*w*4+x*4+c];
+    for(let y=0;y<h;y++){o[y*w*4+x*4+c]=sum/n;sum+=t[Math.min(h-1,y+r+1)*w*4+x*4+c]-t[Math.max(0,y-r)*w*4+x*4+c]}}}
+  return o}
+function sharpenCanvas(c,amt){
+  amt=+amt||0;if(amt<=0||!c.width||!c.height)return;
+  const w=c.width,h=c.height,x=c.getContext('2d'),id=x.getImageData(0,0,w,h),d=id.data,r=Math.max(1,Math.round(Math.max(w,h)/1100)),a=amt/100*2.2;
+  let b=boxBlurRGB(d,w,h,r);b=boxBlurRGB(b,w,h,r);
+  for(let i=0;i<d.length;i+=4){d[i]+=a*(d[i]-b[i]);d[i+1]+=a*(d[i+1]-b[i+1]);d[i+2]+=a*(d[i+2]-b[i+2])}
+  x.putImageData(id,0,0)}
 async function filmBlob(s){
   const u=+s.ang?await getImg(s.img):await getImgHQ(s.img);if(!u)return null;
   const im=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=u});
   {const a=+s.ang||0,o=cropOri(s);if(a&&o){const r=rotOf(s),sw=r%180!==0,Wn=im.naturalWidth,Hn=im.naturalHeight,Wo=sw?Hn:Wn,Ho=sw?Wn:Hn,c=document.createElement('canvas');c.width=Math.round(o[2]*Wo);c.height=Math.round(o[3]*Ho);const x=c.getContext('2d');
     x.translate(c.width/2,c.height/2);x.rotate(a*Math.PI/180);x.translate((.5-(o[0]+o[2]/2))*Wo,(.5-(o[1]+o[3]/2))*Ho);x.scale(s.flip?-1:1,s.flipv?-1:1);x.rotate(r*Math.PI/180);
     try{x.filter=`brightness(${s.br||100}%) contrast(${s.ct||100}%) invert(${s.inv?1:0})`}catch(e){}
-    x.drawImage(im,-Wn/2,-Hn/2);return new Promise(res=>c.toBlob(res,'image/png'))}}
+    x.drawImage(im,-Wn/2,-Hn/2);sharpenCanvas(c,s.sh);return new Promise(res=>c.toBlob(res,'image/png'))}}
   const r=((s.rot||0)%360+360)%360,sw=r%180!==0,cr=cropRect(s)||{x:0,y:0,w:1,h:1},nw=Math.round(cr.w*im.naturalWidth),nh=Math.round(cr.h*im.naturalHeight),c=document.createElement('canvas');
   c.width=sw?nh:nw;c.height=sw?nw:nh;const x=c.getContext('2d');
   x.translate(c.width/2,c.height/2);x.scale(s.flip?-1:1,s.flipv?-1:1);x.rotate(r*Math.PI/180);
   try{x.filter=`brightness(${s.br||100}%) contrast(${s.ct||100}%) invert(${s.inv?1:0})`}catch(e){}
-  x.drawImage(im,cr.x*im.naturalWidth,cr.y*im.naturalHeight,cr.w*im.naturalWidth,cr.h*im.naturalHeight,-nw/2,-nh/2,nw,nh);
+  x.drawImage(im,cr.x*im.naturalWidth,cr.y*im.naturalHeight,cr.w*im.naturalWidth,cr.h*im.naturalHeight,-nw/2,-nh/2,nw,nh);sharpenCanvas(c,s.sh);
   return new Promise(res=>c.toBlob(res,'image/png'));
 }
 async function copyFilms(){
@@ -971,8 +989,8 @@ function cropFromOri(s,o){let[x,y,w,h]=o;if(s.flip)x=1-x-w;if(s.flipv)y=1-y-h;co
   return{x:+n[0].toFixed(5),y:+n[1].toFixed(5),w:+n[2].toFixed(5),h:+n[3].toFixed(5)}}
 const imgStyle=(s,k)=>{const r=rotOf(s),sw=r%180!==0,fw=k?k[0]*100:100,fh=k?k[1]*100:100,o=cropOri(s);let W=fw,H=fh,pos='';
   if(o){W=fw/o[2];H=fh/o[3];pos=`left:calc(50% + ${((.5-(o[0]+o[2]/2))*W).toFixed(4)}cqw);top:calc(50% + ${((.5-(o[1]+o[3]/2))*H).toFixed(4)}cqh);`}
-  const dw=W+'cqw',dh=H+'cqh',a=+s.ang||0;if(o&&a)return `width:${sw?dh:dw};height:${sw?dw:dh};left:50%;top:50%;transform:translate(-50%,-50%) rotate(${a}deg) translate(${((.5-(o[0]+o[2]/2))*W).toFixed(4)}cqw,${((.5-(o[1]+o[3]/2))*H).toFixed(4)}cqh) scale(${s.flip?-1:1},${s.flipv?-1:1}) rotate(${r}deg);filter:brightness(${s.br||100}%) contrast(${s.ct||100}%) invert(${s.inv?1:0})`;
-  return `width:${sw?dh:dw};height:${sw?dw:dh};${pos}transform:translate(-50%,-50%) scale(${s.flip?-1:1},${s.flipv?-1:1}) rotate(${r}deg);filter:brightness(${s.br||100}%) contrast(${s.ct||100}%) invert(${s.inv?1:0})`};
+  const dw=W+'cqw',dh=H+'cqh',a=+s.ang||0;if(o&&a)return `width:${sw?dh:dw};height:${sw?dw:dh};left:50%;top:50%;transform:translate(-50%,-50%) rotate(${a}deg) translate(${((.5-(o[0]+o[2]/2))*W).toFixed(4)}cqw,${((.5-(o[1]+o[3]/2))*H).toFixed(4)}cqh) scale(${s.flip?-1:1},${s.flipv?-1:1}) rotate(${r}deg);filter:brightness(${s.br||100}%) contrast(${s.ct||100}%) invert(${s.inv?1:0})${shf(s)}`;
+  return `width:${sw?dh:dw};height:${sw?dw:dh};${pos}transform:translate(-50%,-50%) scale(${s.flip?-1:1},${s.flipv?-1:1}) rotate(${r}deg);filter:brightness(${s.br||100}%) contrast(${s.ct||100}%) invert(${s.inv?1:0})${shf(s)}`};
 function fsName(m){return `<b>${esc(m.name||TPL[m.tpl])}</b><span>${esc(m.date)}</span>`}
 function xrayTab(p){
   const m=curMount(p);
@@ -1095,7 +1113,7 @@ async function filmJpeg(s,stamp){
   const meta=P().images.find(o=>o.id===s.img),date=stamp||null;
   const o=await DB.get('img',s.img+'~o')||(typeof GD!=='undefined'&&GD.fetchImg?await GD.fetchImg(s.img+'~o'):null);delete imgMem[s.img+'~o'];
   const isJpg=!!o&&/^data:image\/jpeg/i.test(o);
-  const edited=s.crop||(s.rot&&s.rot%360)||s.flip||s.flipv||(s.br&&s.br!==100)||(s.ct&&s.ct!==100)||s.inv||+s.ang;
+  const edited=s.crop||(s.rot&&s.rot%360)||s.flip||s.flipv||(s.br&&s.br!==100)||(s.ct&&s.ct!==100)||s.sh>0||s.inv||+s.ang;
   const raw=isJpg?new Uint8Array(await (await (await fetch(o)).blob()).arrayBuffer()):null;
   if(!edited&&raw){exifPatch(raw,{date});return new Blob([raw],{type:'image/jpeg'})}
   const b=await filmBlob(s);if(!b)return null;
@@ -1179,6 +1197,7 @@ function adjHtml(p,m){
   <button class="btn ib" data-act="a-rot" title="Rotate 90°" ${d}>↻</button><button class="btn ib" data-act="a-flip" title="Flip horizontally (mirror left–right)" ${d}>⇋</button><button class="btn ib" data-act="a-flipv" title="Flip vertically (mirror top–bottom)" ${d}>⇅</button>
   <label class="sl" title="Brightness">☀<input type="range" min="30" max="250" data-adj="br" value="${s?(s.br||100):100}" ${d}></label>
   <label class="sl" title="Contrast"><i class="cti"></i><input type="range" min="30" max="300" data-adj="ct" value="${s?(s.ct||100):100}" ${d}></label>
+  <label class="sl" title="Unblur: sharpen the picture (0 = off)"><span style="font-size:11px">Unblur</span><input type="range" min="0" max="100" step="5" data-adj="sh" value="${s?(s.sh||0):0}" ${d}></label>
   <label class="inv" title="Invert"><input type="checkbox" data-adj="inv" ${s&&s.inv?'checked':''} ${d}> Invert</label>
   <button class="btn ib" data-act="a-reset" title="Reset adjustments" ${d}>Reset</button><button class="btn ib" data-act="a-date" title="Edit the date shown on this ${FW()}" ${d}>📅</button><button class="btn ib" data-act="a-crop" title="Crop / zoom this ${FW()}" ${n===1?'':'disabled'}>✂</button><button class="btn ib" data-act="a-copy" title="Copy image (Ctrl+C)" ${d}>⧉</button><button class="btn ib" data-act="a-view" title="Enlarge ${W}" ${n===1?'':'disabled'}>⤢</button><button class="btn ib danger" data-act="a-clear" title="Remove ${W} from mount" ${d}>✕</button></div>`;
 }
@@ -1764,7 +1783,7 @@ function openCrop(idx){
   function paint(){
     const W=cs.clientWidth,H=cs.clientHeight,Fw=dragF?dragF.w:Math.max(40,Math.min(W*.82,H*.82*rho)),Fh=Fw/rho;K=Fw/fwp;
     cf.style.width=Fw+'px';cf.style.height=Fh+'px';
-    ci.style.cssText=`width:${Wn*K}px;height:${Hn*K}px;left:50%;top:50%;transform:translate(-50%,-50%) rotate(${ang}deg) translate(${(Wo/2-cxp)*K}px,${(Ho/2-cyp)*K}px) scale(${fl?-1:1},${fv?-1:1}) rotate(${rot}deg);filter:brightness(${s.br||100}%) contrast(${s.ct||100}%) invert(${s.inv?1:0})`;
+    ci.style.cssText=`width:${Wn*K}px;height:${Hn*K}px;left:50%;top:50%;transform:translate(-50%,-50%) rotate(${ang}deg) translate(${(Wo/2-cxp)*K}px,${(Ho/2-cyp)*K}px) scale(${fl?-1:1},${fv?-1:1}) rotate(${rot}deg);filter:brightness(${s.br||100}%) contrast(${s.ct||100}%) invert(${s.inv?1:0})${shf(s)}`;
     $('#cinfo',d).textContent=Math.round(fwp)+' × '+Math.round(fwp/rho)+' px';{const sw=$('#cswap',d);sw.textContent=Math.abs(rho-1)<.005?'⇄ Square':rho>1?'⇄ Landscape':'⇄ Portrait';sw.classList.toggle('on',Math.abs(rho-1)>=.005&&rho<1)}
     sl.min=Math.min(8,fmax(0)/fmax()).toFixed(3);const z=fmax(0)/fwp;$('#czv',d).textContent=z.toFixed(1)+'×';if(document.activeElement!==sl)sl.value=z;
     drawDial();
@@ -1825,17 +1844,17 @@ function openCrop(idx){
 function openViewer(idx){
   const p=P(),m=curMount(p),s=m.slots[idx];if(!s)return;
   const d=document.createElement('div');d.className='ov dark';d.id='viewer';d.dataset.idx=idx;
-  d.innerHTML=`<div class="vbar"><b>${esc(slotLabelOf(m,idx)||(FW()==='photo'?'Photo':'Film'))} <span style="font-weight:400;opacity:.7;font-size:12px">${(()=>{const f=Object.keys(m.slots).map(Number).sort((a,b)=>a-b);return f.length>1?(f.indexOf(idx)+1)+' / '+f.length:''})()}</span></b><label>Brightness <input type="range" min="30" max="250" data-v="br" value="${s.br||100}"></label><label>Contrast <input type="range" min="30" max="300" data-v="ct" value="${s.ct||100}"></label><label><input type="checkbox" data-v="inv" ${s.inv?'checked':''}> Invert</label><button class="btn" data-v="rot">↻</button><button class="btn" data-v="flip" title="Flip horizontally">⇋</button><button class="btn" data-v="flipv" title="Flip vertically">⇅</button><button class="btn" data-v="crop" title="Crop, zoom and rotate by degrees">✂ Crop</button><button class="btn" data-v="save" title="Save this image to your device">💾 Save</button><button class="btn" data-v="zin">＋</button><button class="btn" data-v="zout">－</button><button class="btn" data-v="reset">Reset</button><div class="sp" style="flex:1"></div><button class="btn" data-v="close">Close ✕</button></div><div class="stage" id="stage"><div class="zoom" id="zoom"><img data-img="${s.img}" alt=""></div></div>`;
+  d.innerHTML=`<div class="vbar"><b>${esc(slotLabelOf(m,idx)||(FW()==='photo'?'Photo':'Film'))} <span style="font-weight:400;opacity:.7;font-size:12px">${(()=>{const f=Object.keys(m.slots).map(Number).sort((a,b)=>a-b);return f.length>1?(f.indexOf(idx)+1)+' / '+f.length:''})()}</span></b><label>Brightness <input type="range" min="30" max="250" data-v="br" value="${s.br||100}"></label><label>Contrast <input type="range" min="30" max="300" data-v="ct" value="${s.ct||100}"></label><label>Unblur <input type="range" min="0" max="100" step="5" data-v="sh" value="${s.sh||0}"></label><label><input type="checkbox" data-v="inv" ${s.inv?'checked':''}> Invert</label><button class="btn" data-v="rot">↻</button><button class="btn" data-v="flip" title="Flip horizontally">⇋</button><button class="btn" data-v="flipv" title="Flip vertically">⇅</button><button class="btn" data-v="crop" title="Crop, zoom and rotate by degrees">✂ Crop</button><button class="btn" data-v="save" title="Save this image to your device">💾 Save</button><button class="btn" data-v="zin">＋</button><button class="btn" data-v="zout">－</button><button class="btn" data-v="reset">Reset</button><div class="sp" style="flex:1"></div><button class="btn" data-v="close">Close ✕</button></div><div class="stage" id="stage"><div class="zoom" id="zoom"><img data-img="${s.img}" alt=""></div></div>`;
   host().appendChild(d);hydrate(d);
   const img=$('img',d),zoom=$('#zoom',d),stage=$('#stage',d);let z=1,tx=0,ty=0;
   const frameBox=()=>{const c=cropRect(s);if(!c){zoom.style.cssText='';return ''}
     const im=p.images.find(i=>i.id===s.img),sw=rotOf(s)%180!==0,iw=im.w*c.w,ih=im.h*c.h,ar=sw?ih/iw:iw/ih;
     zoom.style.cssText=`inset:auto;left:50%;top:50%;width:min(100cqw,calc(100cqh*${ar.toFixed(5)}));height:min(100cqh,calc(100cqw/${ar.toFixed(5)}));container-type:size;overflow:hidden`;return 'translate(-50%,-50%) '};
   const paint=()=>{const pre=frameBox();img.style.cssText=imgStyle(s);zoom.style.transform=`${pre}translate(${tx}px,${ty}px) scale(${z})`};paint();
-  d.addEventListener('input',e=>{const k=e.target.dataset.v;if(k==='br'||k==='ct')s[k]=+e.target.value;if(k==='inv')s.inv=e.target.checked?1:0;paint();save()});
+  d.addEventListener('input',e=>{const k=e.target.dataset.v;if(k==='br'||k==='ct'||k==='sh')s[k]=+e.target.value;if(k==='inv')s.inv=e.target.checked?1:0;paint();save()});
   d.addEventListener('click',e=>{const k=e.target.dataset.v;if(!k)return;
     if(k==='rot')s.rot=((s.rot||0)+90)%360;else if(k==='flip')s.flip=s.flip?0:1;else if(k==='flipv')s.flipv=s.flipv?0:1;else if(k==='zin')z=Math.min(10,z*1.25);else if(k==='zout')z=Math.max(.5,z/1.25);
-    else if(k==='reset'){s.br=100;s.ct=100;s.inv=0;s.rot=0;s.flip=0;s.flipv=0;delete s.ang;z=1;tx=ty=0;$$('[data-v=br],[data-v=ct]',d).forEach(i=>i.value=100);$('[data-v=inv]',d).checked=false}
+    else if(k==='reset'){s.br=100;s.ct=100;s.sh=0;s.inv=0;s.rot=0;s.flip=0;s.flipv=0;delete s.ang;z=1;tx=ty=0;$$('[data-v=br],[data-v=ct]',d).forEach(i=>i.value=100);$$('[data-v=sh]',d).forEach(i=>i.value=0);$('[data-v=inv]',d).checked=false}
     else if(k==='close'){closeViewer();return}
     else if(k==='save'){saveFilms([idx]);return}
     else if(k==='crop'){openCrop(idx);const cr=$('#cropper');if(cr){const mo=new MutationObserver(()=>{if(!cr.isConnected){mo.disconnect();if($('#viewer')===d){d.remove();openViewer(idx)}}});mo.observe(document.body,{childList:true,subtree:true})}return}
@@ -1957,11 +1976,11 @@ async function slotJpeg(s,w,h,asCanvas,hq){
   {const a=+s.ang||0,o=cropOri(s);if(a&&o){const r=rotOf(s),sw=r%180!==0,Wn=im.naturalWidth,Hn=im.naturalHeight,Wo=sw?Hn:Wn,Ho=sw?Wn:Hn,sc=Math.min(cw/(o[2]*Wo),ch/(o[3]*Ho));
     x.save();x.translate(cw/2,ch/2);x.rotate(a*Math.PI/180);x.translate((.5-(o[0]+o[2]/2))*Wo*sc,(.5-(o[1]+o[3]/2))*Ho*sc);x.scale(s.flip?-1:1,s.flipv?-1:1);x.rotate(r*Math.PI/180);
     try{x.filter=`brightness(${s.br||100}%) contrast(${s.ct||100}%) invert(${s.inv?1:0})`}catch(e){}
-    x.drawImage(im,-Wn*sc/2,-Hn*sc/2,Wn*sc,Hn*sc);x.restore();return asCanvas?c:c.toDataURL('image/jpeg',hq?.97:.9)}}
+    x.drawImage(im,-Wn*sc/2,-Hn*sc/2,Wn*sc,Hn*sc);x.restore();sharpenCanvas(c,s.sh);return asCanvas?c:c.toDataURL('image/jpeg',hq?.97:.9)}}
   const r=((s.rot||0)%360+360)%360,sw=r%180!==0,cr=cropRect(s)||{x:0,y:0,w:1,h:1},sx=cr.x*im.naturalWidth,sy=cr.y*im.naturalHeight,sW=cr.w*im.naturalWidth,sH=cr.h*im.naturalHeight,bw=sw?ch:cw,bh=sw?cw:ch,sc=Math.min(bw/sW,bh/sH);
   x.save();x.translate(cw/2,ch/2);x.scale(s.flip?-1:1,s.flipv?-1:1);x.rotate(r*Math.PI/180);
   try{x.filter=`brightness(${s.br||100}%) contrast(${s.ct||100}%) invert(${s.inv?1:0})`}catch(e){}
-  x.drawImage(im,sx,sy,sW,sH,-sW*sc/2,-sH*sc/2,sW*sc,sH*sc);x.restore();
+  x.drawImage(im,sx,sy,sW,sH,-sW*sc/2,-sH*sc/2,sW*sc,sH*sc);x.restore();sharpenCanvas(c,s.sh);
   return asCanvas?c:c.toDataURL('image/jpeg',hq?.97:.9);
 }
 async function pdfMount(doc,p,m,W,H){
@@ -2422,7 +2441,7 @@ document.addEventListener('click',async e=>{
       if(a==='a-rot')ids.forEach(i=>{const s=m.slots[i];s.rot=((s.rot||0)+90)%360});
       else if(a==='a-flip'){const nf=m.slots[ids[0]].flip?0:1;ids.forEach(i=>{m.slots[i].flip=nf})}
       else if(a==='a-flipv'){const nf=m.slots[ids[0]].flipv?0:1;ids.forEach(i=>{m.slots[i].flipv=nf})}
-      else if(a==='a-reset')ids.forEach(i=>{const s=m.slots[i];s.rot=0;s.flip=0;s.flipv=0;delete s.ang;s.br=100;s.ct=100;s.inv=0});
+      else if(a==='a-reset')ids.forEach(i=>{const s=m.slots[i];s.rot=0;s.flip=0;s.flipv=0;delete s.ang;s.br=100;s.ct=100;s.sh=0;s.inv=0});
       else{if(!await ask('Delete '+(ids.length>1?ids.length+' '+FW()+'s':'this '+FW())+' from this mount? '+(ids.length>1?'They':'It')+' will be removed from the patient if not used in another mount.','Delete'))break;ids.forEach(i=>{delete m.slots[i]});pruneImages(p);ui.sel=[]}
       save();refreshMount();break}
   }
