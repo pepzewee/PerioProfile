@@ -997,7 +997,7 @@ function xrayTab(p){
   return `<input type="file" id="fup" accept="image/*" multiple hidden>
   ${m?`<div id="mwrap"><button class="barbtn" data-act="bar" title="Show/hide menu"><svg viewBox="0 0 12 12" width="12" height="12"><path d="M2 8l4-4 4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="fsname" id="fsname">${fsName(m)}</div><div class="card" id="xbar" style="margin-bottom:6px">${xbarHtml(p,m)}</div><div class="card" id="adj" style="margin-bottom:6px">${adjHtml(p,m)}</div><div class="mstage" id="mstage"><div class="mount${m.stitch?' stitch':''}${m.hideBlank?' hideblank':''}" id="mount">${mountHtml(p,m)}</div></div></div>`:`<div class="card empty">No ${curKind()==='photo'?'photograph ':''}mounts yet.<br><button class="btn pri" data-act="new-mount">Create a mount</button></div>`}`;
 }
-function pruneImages(p){const used=new Set();p.mounts.forEach(m=>Object.values(m.slots).forEach(s=>used.add(s.img)));p.images=p.images.filter(im=>{if(used.has(im.id))return true;return false})}
+function pruneImages(p){const used=new Set();p.mounts.forEach(m=>Object.values(m.slots).forEach(s=>{used.add(s.img);if(s.pre)used.add(s.pre)}));p.images=p.images.filter(im=>{if(used.has(im.id))return true;return false})}
 /* change layout without ever deleting films: films that no longer fit are re-arranged into free slots, and if there are simply too many films a better-suited layout is suggested */
 function applyLayoutNow(p,m,patch){
   const total=layout(Object.assign({},m,patch)).flat().length,ids=Object.keys(m.slots).map(Number).sort((a,b)=>a-b);
@@ -1220,7 +1220,7 @@ function adjHtml(p,m){
   <label class="sl" title="Contrast"><i class="cti"></i><input type="range" min="30" max="300" data-adj="ct" value="${s?(s.ct||100):100}" ${d}></label>
   <label class="sl" title="Unblur: sharpen the picture (0 = off)"><span style="font-size:11px">Unblur</span><input type="range" min="0" max="100" step="5" data-adj="sh" value="${s?(s.sh||0):0}" ${d}></label>
   <label class="inv" title="Invert"><input type="checkbox" data-adj="inv" ${s&&s.inv?'checked':''} ${d}> Invert</label>
-  <button class="btn ib" data-act="a-reset" title="Reset adjustments" ${d}>Reset</button><button class="btn ib" data-act="a-date" title="Edit the date shown on this ${FW()}" ${d}>📅</button><button class="btn ib" data-act="a-crop" title="Crop / zoom this ${FW()}" ${n===1?'':'disabled'}>✂</button><button class="btn ib" data-act="a-copy" title="Copy image (Ctrl+C)" ${d}>⧉</button><button class="btn ib" data-act="a-view" title="Enlarge ${W}" ${n===1?'':'disabled'}>⤢</button><button class="btn ib danger" data-act="a-clear" title="Remove ${W} from mount" ${d}>✕</button></div>`;
+  <button class="btn ib" data-act="a-reset" title="Reset adjustments" ${d}>Reset</button><button class="btn ib" data-act="a-date" title="Edit the date shown on this ${FW()}" ${d}>📅</button><button class="btn ib" data-act="a-crop" title="Crop / zoom this ${FW()}" ${n===1?'':'disabled'}>✂</button><button class="btn ib" data-act="a-heal" title="Retouch: remove dust, scratches or specks (e.g. on the mirror)" ${n===1?'':'disabled'}>🩹</button><button class="btn ib" data-act="a-copy" title="Copy image (Ctrl+C)" ${d}>⧉</button><button class="btn ib" data-act="a-view" title="Enlarge ${W}" ${n===1?'':'disabled'}>⤢</button><button class="btn ib danger" data-act="a-clear" title="Remove ${W} from mount" ${d}>✕</button></div>`;
 }
 function xbarHtml(p,m){return `<div class="erow xr">${mountNav(p,m)}${mountBarHtml(p,m)}</div>`}
 function setSel(arr){ui.sel=arr;$$('.slot').forEach(x=>x.classList.toggle('sel',arr.includes(+x.dataset.slot)));const a=$('#adj'),p=P();if(a&&p)a.innerHTML=adjHtml(p,curMount(p))}
@@ -1877,10 +1877,97 @@ function openCrop(idx){
   window.addEventListener('resize',paint);
   const kd=e=>{if(!d.isConnected){window.removeEventListener('keydown',kd);window.removeEventListener('resize',paint);return}if(e.key==='Escape')d.remove()};window.addEventListener('keydown',kd);
 }
+/* ===== Retouch: remove dust / scratches (e.g. on the photo mirror). The original photo is never changed:
+   the retouched picture is saved as a new copy, the frame points to it, and "Restore original" goes back. ===== */
+function healSpot(cx,W,H,x,y,r){
+  r=Math.max(2,r);const R=Math.ceil(r*4.2);
+  const x0=Math.max(0,Math.floor(x-R)),y0=Math.max(0,Math.floor(y-R)),x1=Math.min(W,Math.ceil(x+R)),y1=Math.min(H,Math.ceil(y+R)),w=x1-x0,h=y1-y0;
+  if(w<6||h<6)return null;
+  const img=cx.getImageData(x0,y0,w,h),dt=img.data,orig=new Uint8ClampedArray(dt),cxl=x-x0,cyl=y-y0;
+  const get=(px,py)=>{px=Math.round(px);py=Math.round(py);if(px<0||py<0||px>=w||py>=h)return null;const o=(py*w+px)*4;return[orig[o],orig[o+1],orig[o+2]]};
+  const ring=[];for(let a=0;a<24;a++){const g=a*Math.PI/12;for(const rr of[1.4,1.8])ring.push([Math.cos(g)*rr*r,Math.sin(g)*rr*r])}
+  const cands=[];for(let a=0;a<16;a++){const g=a*Math.PI/8;for(const dist of[2.8,3.6])cands.push([Math.round(Math.cos(g)*dist*r),Math.round(Math.sin(g)*dist*r)])}
+  let best=null,bs=1e18,bc=null;
+  for(const[dx,dy]of cands){
+    if(cxl+dx-r<0||cyl+dy-r<0||cxl+dx+r>=w||cyl+dy+r>=h)continue;
+    let s=0,n=0;const sa=[0,0,0],sb=[0,0,0];
+    for(const[rx,ry]of ring){const a=get(cxl+rx,cyl+ry),b=get(cxl+rx+dx,cyl+ry+dy);if(!a||!b)continue;
+      for(let c=0;c<3;c++){s+=(a[c]-b[c])**2;sa[c]+=a[c];sb[c]+=b[c]}n++}
+    if(n<ring.length*.8)continue;s/=n;
+    if(s<bs){bs=s;best=[dx,dy];bc=[0,1,2].map(c=>(sa[c]-sb[c])/n)}}
+  if(!best)return null;
+  for(let py=Math.max(0,Math.floor(cyl-r*1.4));py<=Math.min(h-1,Math.ceil(cyl+r*1.4));py++)for(let px=Math.max(0,Math.floor(cxl-r*1.4));px<=Math.min(w-1,Math.ceil(cxl+r*1.4));px++){
+    const d=Math.hypot(px-cxl,py-cyl)/r;if(d>=1.35)continue;
+    let a=d<=.9?1:1-(d-.9)/.45;a=a*a*(3-2*a);
+    const sc=get(px+best[0],py+best[1]);if(!sc)continue;const o=(py*w+px)*4;
+    for(let c=0;c<3;c++)dt[o+c]=orig[o+c]*(1-a)+(sc[c]+bc[c])*a}
+  cx.putImageData(img,x0,y0);
+  return{x0,y0,data:new ImageData(orig,w,h)};
+}
+async function openRetouch(idx){
+  const p=P(),m=curMount(p),s=m&&m.slots[idx];if(!s)return;
+  const u=await getImgHQ(s.img);if(!u){toast('Image not available');return}
+  const im=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=u}).catch(()=>null);if(!im)return;
+  const W=im.naturalWidth,H=im.naturalHeight,cv=document.createElement('canvas');cv.width=W;cv.height=H;
+  const cx=cv.getContext('2d',{willReadFrequently:true});cx.drawImage(im,0,0);
+  const d=document.createElement('div');d.className='ov dark';d.id='retouch';
+  d.innerHTML=`<div class="vbar" style="padding:6px 10px;margin:0;font-size:13px"><b>🩹 Retouch</b><span style="opacity:.75">Tap a speck, or drag along a scratch</span><label>Brush <input type="range" min="6" max="80" value="22" id="rt-r"></label><button class="btn" data-k="undo">↶ Undo</button><button class="btn" data-k="zin">＋</button><button class="btn" data-k="zout">－</button>${s.pre?'<button class="btn" data-k="orig" title="Go back to the photo as it was before retouching">Restore original</button>':''}<button class="btn" data-k="cancel">Cancel</button><button class="btn pri" data-k="ok">Done</button></div><div id="rt-st" style="position:absolute;left:0;right:0;top:46px;bottom:0;overflow:hidden;touch-action:none;background:#000"><div id="rt-z" style="position:absolute;inset:0"></div></div><div id="rt-ring" style="position:fixed;pointer-events:none;border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 1px #000;display:none;z-index:5"></div>`;
+  host().appendChild(d);
+  const st=$('#rt-st',d),zl=$('#rt-z',d),ring=$('#rt-ring',d);
+  cv.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:contain';zl.appendChild(cv);
+  let z=1,tx=0,ty=0;const strokes=[];let cur=null;const ptrs=new Map();let pz=null,moved=false,last=null,downAt=null;
+  const apply=()=>{zl.style.transform=`translate(${tx}px,${ty}px) scale(${z})`};
+  const geo=()=>{const r=st.getBoundingClientRect(),f=Math.min(r.width/W,r.height/H);return{r,f,ox:(r.width-W*f)/2,oy:(r.height-H*f)/2}};
+  const toImg=(cxp,cyp)=>{const g=geo(),lx=(cxp-g.r.left-g.r.width/2-tx)/z+g.r.width/2,ly=(cyp-g.r.top-g.r.height/2-ty)/z+g.r.height/2;return[(lx-g.ox)/g.f,(ly-g.oy)/g.f,g.f]};
+  const rScreen=()=>+$('#rt-r',d).value;
+  const showRing=(x,y)=>{const R=rScreen();ring.style.cssText=`position:fixed;pointer-events:none;border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 1px #000;z-index:5;display:block;width:${R*2}px;height:${R*2}px;left:${x-R}px;top:${y-R}px`};
+  const spot=(x,y)=>{const[ix,iy,f]=toImg(x,y),r=rScreen()/(f*z);const u=healSpot(cx,W,H,ix,iy,r);if(u){if(!cur){cur=[];strokes.push(cur)}cur.push(u)}};
+  const mid=()=>{const v=[...ptrs.values()],r=st.getBoundingClientRect();return{x:(v[0].x+v[1].x)/2-(r.left+r.width/2),y:(v[0].y+v[1].y)/2-(r.top+r.height/2),d:Math.hypot(v[0].x-v[1].x,v[0].y-v[1].y)||1}};
+  st.addEventListener('pointerdown',e=>{ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});try{st.setPointerCapture(e.pointerId)}catch(_){}
+    if(ptrs.size===1){moved=false;downAt={x:e.clientX,y:e.clientY};last={x:e.clientX,y:e.clientY};cur=null;if(e.pointerType==='mouse')showRing(e.clientX,e.clientY)}
+    else if(ptrs.size===2){const m0=mid();pz={d:m0.d,z,ux:(m0.x-tx)/z,uy:(m0.y-ty)/z};ring.style.display='none';if(cur){/* a stroke that started was really a pinch: undo it */undoStroke();}cur=null;last=null}});
+  st.addEventListener('pointermove',e=>{
+    if(e.pointerType==='mouse')showRing(e.clientX,e.clientY);
+    if(!ptrs.has(e.pointerId))return;ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(pz&&ptrs.size>=2){const m1=mid();z=Math.max(1,Math.min(12,pz.z*m1.d/pz.d));tx=m1.x-z*pz.ux;ty=m1.y-z*pz.uy;apply();return}
+    if(ptrs.size===1&&last){
+      if(!moved&&Math.hypot(e.clientX-downAt.x,e.clientY-downAt.y)>6){moved=true;spot(downAt.x,downAt.y);last={x:downAt.x,y:downAt.y}}
+      if(moved){const R=rScreen()*.7;let dx=e.clientX-last.x,dy=e.clientY-last.y,dist=Math.hypot(dx,dy);
+        while(dist>=R){const k=R/dist;last={x:last.x+dx*k,y:last.y+dy*k};spot(last.x,last.y);dx=e.clientX-last.x;dy=e.clientY-last.y;dist=Math.hypot(dx,dy)}
+        if(e.pointerType==='mouse')showRing(e.clientX,e.clientY)}}});
+  const up=e=>{if(!ptrs.has(e.pointerId))return;ptrs.delete(e.pointerId);
+    if(ptrs.size===0){if(!moved&&last&&!pz&&e.type==='pointerup')spot(downAt.x,downAt.y);cur=null;last=null;pz=null}
+    else if(ptrs.size<2)pz=null};
+  st.addEventListener('pointerup',up);st.addEventListener('pointercancel',up);
+  st.addEventListener('pointerleave',()=>{ring.style.display='none'});
+  st.addEventListener('wheel',e=>{e.preventDefault();const z2=Math.max(1,Math.min(12,z*(e.deltaY<0?1.2:1/1.2)));const g=geo(),px=e.clientX-g.r.left-g.r.width/2,py=e.clientY-g.r.top-g.r.height/2;tx=px-(px-tx)*z2/z;ty=py-(py-ty)*z2/z;z=z2;if(z===1){tx=ty=0}apply()},{passive:false});
+  const undoStroke=()=>{const s1=strokes.pop();if(!s1)return;for(let i=s1.length-1;i>=0;i--){const u1=s1[i];cx.putImageData(u1.data,u1.x0,u1.y0)}};
+  const close=()=>{d.remove();ring.remove()};
+  d.addEventListener('click',async e=>{const b=e.target.closest('[data-k]');if(!b)return;const k=b.dataset.k;
+    if(k==='undo')undoStroke();
+    else if(k==='zin'){z=Math.min(12,z*1.4);apply()}
+    else if(k==='zout'){z=Math.max(1,z/1.4);if(z===1)tx=ty=0;apply()}
+    else if(k==='cancel')close();
+    else if(k==='orig'){const ok=await ask('Restore the original photo? The retouching on this '+FW()+' will be removed.','Restore');if(!ok)return;s.img=s.pre;delete s.pre;pruneImages(p);save();close();const v=$('#viewer');if(v)v.remove();refreshMount();toast('Original restored')}
+    else if(k==='ok'){
+      if(!strokes.length){close();return}
+      b.disabled=true;b.textContent='Saving…';
+      try{
+        const old=p.images.find(i=>i.id===s.img),nid=uid(),isPng=/^data:image\/png/i.test(u);
+        const full=cv.toDataURL(isPng?'image/png':'image/jpeg',1),kk=Math.min(1,2400/Math.max(W,H)),dc=document.createElement('canvas');dc.width=Math.round(W*kk);dc.height=Math.round(H*kk);dc.getContext('2d').drawImage(cv,0,0,dc.width,dc.height);
+        const disp=dc.toDataURL('image/jpeg',.98);imgMem[nid]=disp;await DB.set('img',nid,disp);await DB.set('img',nid+'~o',full);
+        p.images.push(Object.assign({},old||{name:'retouched',date:today()},{id:nid,w:dc.width,h:dc.height}));
+        if(!s.pre)s.pre=s.img;s.img=nid;pruneImages(p);save();close();
+        const v=$('#viewer');if(v){v.remove();refreshMount();openViewer(idx)}else refreshMount();
+        toast('Retouched – the original is kept ("Restore original" in Retouch)');
+      }catch(err){b.disabled=false;b.textContent='Done';toast('Could not save: '+(err.message||err))}}
+  });
+  const kd=e=>{if(!d.isConnected){window.removeEventListener('keydown',kd);return}if(e.key==='Escape'){e.stopPropagation();close()}};window.addEventListener('keydown',kd,true);
+}
 function openViewer(idx){
   const p=P(),m=curMount(p),s=m.slots[idx];if(!s)return;
   const d=document.createElement('div');d.className='ov dark';d.id='viewer';d.dataset.idx=idx;
-  d.innerHTML=`<div class="vbar"><b>${esc(slotLabelOf(m,idx)||(FW()==='photo'?'Photo':'Film'))} <span style="font-weight:400;opacity:.7;font-size:12px">${(()=>{const f=Object.keys(m.slots).map(Number).sort((a,b)=>a-b);return f.length>1?(f.indexOf(idx)+1)+' / '+f.length:''})()}</span></b><label>Brightness <input type="range" min="30" max="250" data-v="br" value="${s.br||100}"></label><label>Contrast <input type="range" min="30" max="300" data-v="ct" value="${s.ct||100}"></label><label>Unblur <input type="range" min="0" max="100" step="5" data-v="sh" value="${s.sh||0}"></label><label><input type="checkbox" data-v="inv" ${s.inv?'checked':''}> Invert</label><button class="btn" data-v="rot">↻</button><button class="btn" data-v="flip" title="Flip horizontally">⇋</button><button class="btn" data-v="flipv" title="Flip vertically">⇅</button><button class="btn" data-v="crop" title="Crop, zoom and rotate by degrees">✂ Crop</button><button class="btn" data-v="save" title="Save this image to your device">💾 Save</button><button class="btn" data-v="zin">＋</button><button class="btn" data-v="zout">－</button><button class="btn" data-v="reset">Reset</button><div class="sp" style="flex:1"></div><button class="btn" data-v="close">Close ✕</button></div><div class="stage" id="stage"><div class="zoom" id="zoom"><img data-img="${s.img}" alt=""></div></div>`;
+  d.innerHTML=`<div class="vbar"><b>${esc(slotLabelOf(m,idx)||(FW()==='photo'?'Photo':'Film'))} <span style="font-weight:400;opacity:.7;font-size:12px">${(()=>{const f=Object.keys(m.slots).map(Number).sort((a,b)=>a-b);return f.length>1?(f.indexOf(idx)+1)+' / '+f.length:''})()}</span></b><label>Brightness <input type="range" min="30" max="250" data-v="br" value="${s.br||100}"></label><label>Contrast <input type="range" min="30" max="300" data-v="ct" value="${s.ct||100}"></label><label>Unblur <input type="range" min="0" max="100" step="5" data-v="sh" value="${s.sh||0}"></label><label><input type="checkbox" data-v="inv" ${s.inv?'checked':''}> Invert</label><button class="btn" data-v="rot">↻</button><button class="btn" data-v="flip" title="Flip horizontally">⇋</button><button class="btn" data-v="flipv" title="Flip vertically">⇅</button><button class="btn" data-v="crop" title="Crop, zoom and rotate by degrees">✂ Crop</button><button class="btn" data-v="heal" title="Retouch: remove dust or scratches">🩹 Retouch</button><button class="btn" data-v="save" title="Save this image to your device">💾 Save</button><button class="btn" data-v="zin">＋</button><button class="btn" data-v="zout">－</button><button class="btn" data-v="reset">Reset</button><div class="sp" style="flex:1"></div><button class="btn" data-v="close">Close ✕</button></div><div class="stage" id="stage"><div class="zoom" id="zoom"><img data-img="${s.img}" alt=""></div></div>`;
   host().appendChild(d);hydrate(d);
   const img=$('img',d),zoom=$('#zoom',d),stage=$('#stage',d);let z=1,tx=0,ty=0;getImgHQ(s.img).then(u=>{if(u&&img.isConnected&&img.src!==u)img.src=u}).catch(()=>{});
   const frameBox=()=>{const c=cropRect(s);if(!c){zoom.style.cssText='';return ''}
@@ -1893,6 +1980,7 @@ function openViewer(idx){
     else if(k==='reset'){s.br=100;s.ct=100;s.sh=0;s.inv=0;s.rot=0;s.flip=0;s.flipv=0;delete s.ang;z=1;tx=ty=0;$$('[data-v=br],[data-v=ct]',d).forEach(i=>i.value=100);$$('[data-v=sh]',d).forEach(i=>i.value=0);$('[data-v=inv]',d).checked=false}
     else if(k==='close'){closeViewer();return}
     else if(k==='save'){saveFilms([idx]);return}
+    else if(k==='heal'){openRetouch(idx);return}
     else if(k==='crop'){openCrop(idx);const cr=$('#cropper');if(cr){const mo=new MutationObserver(()=>{if(!cr.isConnected){mo.disconnect();if($('#viewer')===d){d.remove();openViewer(idx)}}});mo.observe(document.body,{childList:true,subtree:true})}return}
     paint();save()});
   stage.addEventListener('wheel',e=>{e.preventDefault();z=Math.max(.5,Math.min(10,z*(e.deltaY<0?1.15:1/1.15)));paint()},{passive:false});
@@ -2463,6 +2551,7 @@ document.addEventListener('click',async e=>{
     case 'mg-tag-list':manageModal('tag');break;
     case 'redate':redateMenu();break;
     case 'a-date':{const p=P(),m=p&&curMount(p),ids=m?selFilms(m):[];if(ids.length)dateModal(ids);break}
+    case 'a-heal':{const p=P(),m=p&&curMount(p),ids=m?selFilms(m):[];if(ids.length===1)openRetouch(ids[0]);break}
     case 'a-crop':{const p=P(),m=p&&curMount(p),ids=m?selFilms(m):[];if(ids.length===1)openCrop(ids[0]);break}
     case 'crop-open':{const q=+t.dataset.i;openCrop(q);break}
     case 'tag-new-list':newTagModal(null);break
