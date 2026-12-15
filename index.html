@@ -711,7 +711,7 @@ function render(){
   hydrate();applyBar();
 }
 function header(){
-  return `<header class="top"><div class="brand" data-act="home"><span class="logo">${TOOTH}</span>PerioProfile</div><div class="sp"></div>${S.settings.clinic?`<span class="clinic">${esc(S.settings.clinic)}</span>`:''}<span id="sv" style="font-size:12px;opacity:.75"></span><button class="btn" data-act="undo" title="Undo (Ctrl+Z)" ${hist.u.length?'':'disabled'}>↶</button><button class="btn" data-act="redo" title="Redo (Ctrl+Shift+Z)" ${hist.r.length?'':'disabled'}>↷</button><button class="btn" data-act="gd" id="gdb">${GD.label()}</button><button class="btn" data-act="settings">Settings &amp; backup</button></header>`+
+  return `<header class="top"><div class="brand" data-act="home"><span class="logo">${TOOTH}</span>PerioProfile</div><div class="sp"></div>${S.settings.clinic?`<span class="clinic">${esc(S.settings.clinic)}</span>`:''}<span id="sv" style="font-size:12px;opacity:.75"></span><button class="btn" data-act="undo" title="Undo (Ctrl+Z)" ${hist.u.length?'':'disabled'}>↶</button><button class="btn" data-act="redo" title="Redo (Ctrl+Shift+Z)" ${hist.r.length?'':'disabled'}>↷</button><button class="btn" data-act="gd" id="gdb">${GD.label()}</button><button class="btn" data-act="consent" title="Show the Inform &amp; Consent document">📄 Inform &amp; Consent</button><button class="btn" data-act="settings">Settings &amp; backup</button></header>`+
   (storage!=='idb'?`<div class="warn">Browser storage isn't available here, so data will be lost when you close this page. Use Settings → Export backup often, or open the downloaded HTML file directly from your computer.</div>`:'');
 }
 
@@ -2338,8 +2338,22 @@ function importBackup(file){
 }
 const tagSetChips=()=>tagList().map((t,i)=>`<span class="chip t" style="font-size:13px">${esc(t)} <a href="#" data-act="tag-del" data-n="${i}" title="Remove this tag from the list and from all patients" style="text-decoration:none;color:#991b1b;margin-left:4px">✕</a></span>`).join('')||'<span class="muted">No tags yet.</span>';
 const clinicChips=()=>(S.clinics||[]).map((c,i)=>`<span class="chip" style="font-size:13px">${esc(c)} <a href="#" data-act="clinic-del" data-n="${i}" title="Remove from the list" style="text-decoration:none;color:#991b1b;margin-left:4px">✕</a></span>`).join('')||'<span class="muted">No clinics yet.</span>';
+/* Inform & Consent: the file lives on Google Drive; the app only shows it, so whatever is on Drive now is what appears */
+const CONSENT_DEFAULT='https://drive.google.com/file/d/1GVUnMVsBVjGFJOopVRnbnlYnNuh_n_IR/view?usp=sharing';
+function consentId(u){const m=/\/d\/([\w-]{10,})/.exec(u||'')||/[?&]id=([\w-]{10,})/.exec(u||'');return m?m[1]:null}
+function consentView(){
+  const url=(S.settings.consentUrl||CONSENT_DEFAULT).trim(),id=consentId(url);
+  if(!id){toast('Set the Google Drive link for the Inform & Consent file in Settings');settingsModal();return}
+  const d=document.createElement('div');d.className='ov dark';d.id='consent';
+  const src=()=>'https://drive.google.com/file/d/'+id+'/preview?rm=minimal&t='+Date.now();
+  d.innerHTML=`<div class="vbar" style="padding:8px 12px;margin:0"><b>📄 Inform &amp; Consent</b><span style="opacity:.7;font-size:12px">Shows the current file from Google Drive</span><span style="flex:1"></span><button class="btn" data-k="reload" title="Load the latest version from Drive">⟳ Refresh</button><a class="btn" href="${esc(url)}" target="_blank" rel="noopener" style="text-decoration:none">Open in Drive ↗</a><button class="btn pri" data-k="close">Close</button></div><iframe id="cs-f" style="position:absolute;left:0;right:0;top:50px;bottom:0;width:100%;height:calc(100% - 50px);border:0;background:#fff" allow="autoplay" referrerpolicy="no-referrer"></iframe><div id="cs-n" class="muted" style="position:absolute;left:0;right:0;bottom:6px;text-align:center;font-size:12px;pointer-events:none;color:#9ab"></div>`;
+  host().appendChild(d);const f=$('#cs-f',d);f.src=src();
+  d.addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;if(b.dataset.k==='close')d.remove();else f.src=src()});
+  const kd=e=>{if(!d.isConnected){window.removeEventListener('keydown',kd);return}if(e.key==='Escape')d.remove()};window.addEventListener('keydown',kd);
+}
 function settingsModal(){GD.preload();
   const d=modal(`<h2>Settings &amp; backup</h2><div class="grid"><label class="f">Clinic name<input type="text" data-set="clinic" value="${esc(S.settings.clinic)}"></label><div class="grid g2"><label class="f">Currency symbol<input type="text" data-set="cur" value="${esc(S.settings.cur)}"></label><label class="f">Tooth numbering<select data-set="num"><option value="FDI" ${S.settings.num==='FDI'?'selected':''}>FDI (11–48)</option><option value="UNI" ${S.settings.num==='UNI'?'selected':''}>Universal (1–32)</option></select></label></div></div>
+  <h3>Inform &amp; Consent document</h3><p class="muted" style="margin:0 0 6px">Paste the Google Drive link of the file (set sharing to "Anyone with the link can view"). The <b>📄 Inform &amp; Consent</b> button at the top shows it, and always shows whatever version is on Drive now.</p><label class="f"><input type="text" data-set="consentUrl" value="${esc(S.settings.consentUrl||CONSENT_DEFAULT)}" placeholder="https://drive.google.com/file/d/…/view"></label><div class="row" style="margin:6px 0"><button class="btn" onclick="consentView()">Open now</button></div>
   <h3>Clinics</h3><p class="muted" style="margin:0 0 6px">Clinics appear in the drop-down on each patient and in the patient list filter.</p><div id="clist">${clinicChips()}</div><div class="row" style="margin-top:6px"><input type="text" id="newclinic" placeholder="Add a clinic…" style="max-width:240px"><button class="btn" data-act="clinic-add">Add</button><button class="btn" data-act="mg-clinic">Rename / manage…</button></div>
   <h3>Patient tags</h3><p class="muted" style="margin:0 0 6px">Tags (e.g. procedures or topics) can be ticked on each patient, several at once, and used to filter the patient list.</p><div id="tlist">${tagSetChips()}</div><div class="row" style="margin-top:6px"><input type="text" id="newtag" placeholder="Add a tag…" style="max-width:240px"><button class="btn" data-act="tag-add">Add</button><button class="btn" data-act="mg-tag">Rename / manage…</button></div>
   <h3>Offline file</h3><p class="muted" style="margin:0 0 8px">One .html file that contains the app and all your data. Copy it to another computer and open it in Chrome, Edge or Firefox — no internet or server needed. Edit there, then export again to carry changes back. (PDF export needs internet the first time it is used.)</p><div class="row"><button class="btn pri" data-act="exporthtml">Export offline .html</button>${document.getElementById('pp-embed')?'<button class="btn" data-act="loademb">Load data stored in this file</button>':''}</div>
@@ -2439,6 +2453,7 @@ document.addEventListener('click',async e=>{
     case 'gd':GD.headerClick();break;
     case 'gd-go':GD.sync(true);break;
     case 'gd-off':GD.off();break;
+    case 'consent':consentView();break;
     case 'settings':settingsModal();GD.usageShow();GD.bkShow();break;
     case 'export':exportAll();break;
     case 'exporthtml':exportHtmlDialog();break;
