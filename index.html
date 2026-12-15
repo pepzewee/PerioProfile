@@ -1314,6 +1314,15 @@ function sendFilms(src,ids,dest,copy){
   return true;
 }
 function closeCtx(){$$('.ctx').forEach(x=>x.remove())}
+function ctxSelHtml(){return `<div class="ch">Select</div><button data-c="sel:all">☑ Select all</button><button data-c="sel:row">▭ Select this row</button><button data-c="sel:inv">⇄ Invert selection</button><button data-c="sel:none">☐ Deselect all</button><button data-c="sel:mode">${ui.selMode?'✓ Select mode on – turn off':'☝ Select mode (tap to select)'}</button>`}
+function ctxSel(m,idx,k){
+  const has=i=>m.slots&&m.slots[i]&&m.slots[i].img,all=Object.keys(m.slots||{}).map(Number).filter(has),cur=SEL();
+  if(k==='all')setSel(all);
+  else if(k==='none')setSel([]);
+  else if(k==='inv')setSel(all.filter(i=>!cur.includes(i)));
+  else if(k==='row'){let i=0,row=[];for(const r of layout(m)){const ix=r.map((_,j)=>i+j);if(ix.includes(idx)){row=ix;break}i+=r.length}setSel(row.filter(has))}
+  else if(k==='mode'){ui.selMode=!ui.selMode;if(!ui.selMode)setSel([]);const sb=$('[data-act=selmode]');if(sb){sb.classList.toggle('pri',!!ui.selMode);sb.textContent=ui.selMode?'✓ Selecting':'Select'}toast(ui.selMode?'Select mode on: tap photos to select':'Select mode off')}
+}
 function labelModal(idx){
   const p=P(),m=curMount(p),s=m&&m.slots[idx];if(!s)return;
   const d=modal(`<h2>Label for this ${curKind()==='photo'?'photo':'film'}</h2><label class="f">Label<input type="text" id="lb-t" maxlength="60" value="${esc(s.label||'')}"></label><div class="btns"><button class="btn" data-x="0">Cancel</button><button class="btn" data-x="c">Clear label</button><button class="btn pri" data-x="1">Save</button></div>`);
@@ -1335,9 +1344,11 @@ function openCtx(x,y,idx){
   const others=mountsSorted(p).filter(o=>o!==m),d=document.createElement('div');d.className='ctx';
   const grp=(k,t)=>`<div class="ch">${t} ${n} ${FW()}${n>1?'s':''} to…</div><button data-c="${k}:new">＋ New mount…</button>${others.map(o=>`<button data-c="${k}:${o.id}">${esc(o.date)} – ${esc(o.name||TPL[o.tpl])}</button>`).join('')}`;
   d.innerHTML=`<button data-c="copyimg:">⧉ Copy image</button><button data-c="saveimg:">💾 Save image${n>1?'s':''}…</button>${n===1?'<button data-c="crop:">✂ Crop / zoom…</button>':''}<button data-c="date:">📅 Edit date…</button><button data-c="gpup:">⬆ Upload to Google Photos…</button><button data-c="label:">✎ ${(m.slots[idx]&&m.slots[idx].label)?'Edit label…':'Add label…'}</button><div class="sep"></div>`+grp('cp','Copy')+'<div class="sep"></div>'+grp('mv','Move');
+  d.insertAdjacentHTML('beforeend',ctxSelHtml());d.style.maxHeight='calc(100vh - 12px)';d.style.overflowY='auto';
   host().appendChild(d);const r=d.getBoundingClientRect();
   d.style.left=Math.max(4,Math.min(x,window.innerWidth-r.width-4))+'px';d.style.top=Math.max(4,Math.min(y,window.innerHeight-r.height-4))+'px';
   d.addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;const [k,id]=b.dataset.c.split(':'),copy=k==='cp';closeCtx();
+    if(k==='sel'){ctxSel(m,idx,id);return}
     if(k==='copyimg'){copyFilms();return}
     if(k==='saveimg'){saveFilms(ids);return}
     if(k==='gpup'){gpDialog();return}
@@ -1353,10 +1364,11 @@ function openCtx(x,y,idx){
 function placeCtx(d,x,y){host().appendChild(d);const r=d.getBoundingClientRect();d.style.left=Math.max(4,Math.min(x,window.innerWidth-r.width-4))+'px';d.style.top=Math.max(4,Math.min(y,window.innerHeight-r.height-4))+'px'}
 function openEmptyCtx(x,y,idx){
   const d=document.createElement('div');d.className='ctx';
-  d.innerHTML=`<button data-c="paste">⎘ Paste image</button><button data-c="add">＋ Add image from file…</button>`;
+  d.innerHTML=`<button data-c="paste">⎘ Paste image</button><button data-c="add">＋ Add image from file…</button>`+ctxSelHtml();
   placeCtx(d,x,y);
   d.addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;closeCtx();
-    if(b.dataset.c==='paste'){setSel([idx]);pasteBtn()}
+    if(b.dataset.c.startsWith('sel:')){ctxSel(curMount(P()),idx,b.dataset.c.slice(4))}
+    else if(b.dataset.c==='paste'){setSel([idx]);pasteBtn()}
     else if(b.dataset.c==='gp')googlePhotosHelp()
     else{ui.pickIdx=idx;const f=$('#fup');if(f)f.click()}});
 }
