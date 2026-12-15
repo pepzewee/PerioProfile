@@ -1381,14 +1381,14 @@ function lpEnd(drop){
   if(d){
     d.g.remove();lp.block=true;
     if(drop){const el=document.elementFromPoint(d.x,d.y),to=el&&el.closest&&el.closest('.slot');
-      if(to&&$('#mount')&&$('#mount').contains(to)){const m=curMount(P()),t=+to.dataset.slot;if(m&&t!==d.from)moveFilms(m,d.from,t)}}
+      if(to&&$('#mount')&&$('#mount').contains(to)){const m=curMount(P()),t=+to.dataset.slot;if(m&&t!==d.from){if(!SEL().includes(d.from))setSel([d.from]);moveFilms(m,d.from,t)}}}
   }
   lp.drag=null;lp.armed=false;lp.sl=null;
 }
 function lpStart(){
   const sl=lp.sl,im=sl&&sl.querySelector('img');if(!im)return;
   clearTimeout(lp.t);lp.t=null;
-  const from=+sl.dataset.slot;if(!SEL().includes(from))setSel([from]);
+  const from=+sl.dataset.slot;
   const g=document.createElement('div');
   g.style.cssText='position:fixed;z-index:99999;pointer-events:none;width:120px;border-radius:8px;overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,.5);opacity:.9;transform:translate(-50%,-60%)';
   const gi=document.createElement('img');gi.src=im.src;gi.style.cssText='display:block;width:100%';g.appendChild(gi);document.body.appendChild(g);
@@ -1446,8 +1446,12 @@ const tcMid=e=>{const v=[...e.touches],n=v.length;return{x:v.reduce((a,q)=>a+q.c
 document.addEventListener('touchstart',e=>{
   if(lp.tc){if(e.touches.length>=3)e.preventDefault();return}
   if(e.touches.length<3||$('.ov'))return;
-  const c=tcMid(e),el=document.elementFromPoint(c.x,c.y),sl=(el&&el.closest&&el.closest('.slot'))||(e.target.closest&&e.target.closest('.slot'));
-  if(!sl||!$('#mount')||!$('#mount').contains(sl)||!sl.querySelector('img'))return;
+  const c=tcMid(e),mt=$('#mount');if(!mt)return;
+  const at=(x,y)=>{const el=document.elementFromPoint(x,y),s=el&&el.closest&&el.closest('.slot');return s&&mt.contains(s)&&s.querySelector('img')?s:null};
+  const cand=[...e.touches].map(q=>at(q.clientX,q.clientY)).filter(Boolean),cen=at(c.x,c.y);
+  /* the slot most of the fingers are on (a hand is rarely on one spot); else the centre */
+  const sl=cand.length?cand.sort((a,b)=>cand.filter(z=>z===b).length-cand.filter(z=>z===a).length)[0]:cen;
+  if(!sl)return;
   e.preventDefault();
   clearTimeout(lp.t);lp.t=null;lp.mid=null;lp.pts.clear();
   if(lp.drag)lpEnd(false);
