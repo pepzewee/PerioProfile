@@ -2343,6 +2343,7 @@ const CONSENT_DEFAULT='https://drive.google.com/file/d/1GVUnMVsBVjGFJOopVRnbnlYn
 function consentId(u){const m=/\/d\/([\w-]{10,})/.exec(u||'')||/[?&]id=([\w-]{10,})/.exec(u||'');return m?m[1]:null}
 function consentView(){
   const url=(S.settings.consentUrl||CONSENT_DEFAULT).trim(),id=consentId(url);
+  if(/^https?:\/\//.test(url)&&!id){window.open(url,'_blank','noopener');return}
   if(!id){toast('Set the Google Drive link for the Inform & Consent file in Settings');settingsModal();return}
   window.open('https://drive.google.com/file/d/'+id+'/view','_blank','noopener');return;
   const d=document.createElement('div');d.className='ov dark';d.id='consent';
