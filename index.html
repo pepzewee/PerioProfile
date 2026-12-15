@@ -2344,6 +2344,7 @@ function consentId(u){const m=/\/d\/([\w-]{10,})/.exec(u||'')||/[?&]id=([\w-]{10
 function consentView(){
   const url=(S.settings.consentUrl||CONSENT_DEFAULT).trim(),id=consentId(url);
   if(!id){toast('Set the Google Drive link for the Inform & Consent file in Settings');settingsModal();return}
+  window.open('https://drive.google.com/file/d/'+id+'/view','_blank','noopener');return;
   const d=document.createElement('div');d.className='ov dark';d.id='consent';
   const src=()=>'https://drive.google.com/file/d/'+id+'/preview?rm=minimal&t='+Date.now();
   d.innerHTML=`<div class="vbar" style="padding:8px 12px;margin:0"><b>📄 Inform &amp; Consent</b><span style="opacity:.7;font-size:12px">Shows the current file from Google Drive</span><span style="flex:1"></span><button class="btn" data-k="reload" title="Load the latest version from Drive">⟳ Refresh</button><a class="btn" href="${esc(url)}" target="_blank" rel="noopener" style="text-decoration:none">Open in Drive ↗</a><button class="btn pri" data-k="close">Close</button></div><iframe id="cs-f" style="position:absolute;left:0;right:0;top:50px;bottom:0;width:100%;height:calc(100% - 50px);border:0;background:#fff" allow="autoplay" referrerpolicy="no-referrer"></iframe><div id="cs-n" class="muted" style="position:absolute;left:0;right:0;bottom:6px;text-align:center;font-size:12px;pointer-events:none;color:#9ab"></div>`;
