@@ -1428,7 +1428,7 @@ document.addEventListener('pointerup',e=>{
   const rc=lp.pts.size===2&&!lp.drag&&lp.mid&&lp.sl?{sl:lp.sl,m:lpMid()}:null;
   lp.pts.delete(e.pointerId);
   if(rc){clearTimeout(lp.t);clearTimeout(lp.a);lp.t=lp.a=null;rc.sl.classList.remove('armed');lp.armed=false;lp.mid=null;
-    if(slotMenu(rc.sl,rc.m.x,rc.m.y)){lp.block=true;try{navigator.vibrate&&navigator.vibrate(10)}catch(_){}}return}
+    if(Date.now()-(lp.rcT||0)>600&&slotMenu(rc.sl,rc.m.x,rc.m.y)){lp.rcT=Date.now();lp.block=true;try{navigator.vibrate&&navigator.vibrate(10)}catch(_){}}return}
   if(lp.drag)lpEnd(true);
   else{clearTimeout(lp.t);clearTimeout(lp.a);lp.t=lp.a=null;if(lp.sl)lp.sl.classList.remove('armed');lp.armed=false;if(!lp.pts.size)lp.sl=null}
   if(!lp.pts.size)lp.sl=null;
@@ -1473,12 +1473,13 @@ document.addEventListener('gesturestart',e=>{
   if(!(ui.full||(e.target.closest&&e.target.closest('#mount'))))return;
   e.preventDefault();if($('.ov')||$('#viewer')||$('#cropper'))return;
   const m=$('#mount');if(!m)return;const r=m.getBoundingClientRect(),cx=Number.isFinite(e.clientX)?e.clientX:innerWidth/2,cy=Number.isFinite(e.clientY)?e.clientY:innerHeight/2;
-  /* a two-finger "hold to move" that turned into a pinch: drop it */
-  try{lp.armed=false;if(lp.sl)lp.sl.classList.remove('armed');clearTimeout(lp.a);lp.a=null;lp.mid=null;clearTimeout(lp.t);lp.t=null}catch(_){}
-  gz={k:zoom.k,L:r.left-zoom.x,T:r.top-zoom.y,cx,cy,done:false,fit:Math.abs(zoom.k-1)<.05&&Math.hypot(zoom.x,zoom.y)<20};
+  gz={tap:{sl:lp.sl,mid:(lp.pts.size===2&&lp.sl&&!lp.drag)?lpMid():null,t:Date.now()},moved:false,k:zoom.k,L:r.left-zoom.x,T:r.top-zoom.y,cx,cy,done:false,fit:Math.abs(zoom.k-1)<.05&&Math.hypot(zoom.x,zoom.y)<20};
   gz.lx=(cx-gz.L-zoom.x)/zoom.k;gz.ly=(cy-gz.T-zoom.y)/zoom.k},{passive:false});
 document.addEventListener('gesturechange',e=>{
   if(ui.full||gz)e.preventDefault();if(!gz)return;
+  if(!gz.moved){if(Math.abs(e.scale-1)<.08)return;gz.moved=true;
+    /* a two-finger tap/hold that turned into a real pinch: drop it */
+    try{lp.armed=false;if(lp.sl)lp.sl.classList.remove('armed');clearTimeout(lp.a);lp.a=null;lp.mid=null;clearTimeout(lp.t);lp.t=null}catch(_){}}
   if(!ui.full){if(!gz.done&&e.scale>1.25){gz.done=true;setFull(true)}return}
   if(!gz.done&&gz.fit&&e.scale<.75){gz.done=true;zoomReset();setFull(false);return}
   if(gz.done)return;
@@ -1486,7 +1487,15 @@ document.addEventListener('gesturechange',e=>{
   zoom.k=k2;zoom.x=cx-gz.L-gz.lx*k2;zoom.y=cy-gz.T-gz.ly*k2;
   if(Math.abs(k2-1)<.03&&Math.hypot(zoom.x,zoom.y)<20){zoom.k=1;zoom.x=0;zoom.y=0}
   applyZoom()},{passive:false});
-document.addEventListener('gestureend',e=>{if(gz)e.preventDefault();gz=null},{passive:false});
+document.addEventListener('gestureend',e=>{
+  if(gz)e.preventDefault();
+  const g=gz;gz=null;
+  /* fallback: plain two-finger tap (pointer events may have been cancelled by the gesture) */
+  if(g&&!g.moved&&g.tap&&g.tap.sl&&g.tap.mid&&!lp.drag&&Date.now()-g.tap.t<700&&Date.now()-(lp.rcT||0)>600&&document.contains(g.tap.sl)){
+    clearTimeout(lp.t);clearTimeout(lp.a);lp.t=lp.a=null;lp.armed=false;g.tap.sl.classList.remove('armed');lp.mid=null;
+    if(slotMenu(g.tap.sl,g.tap.mid.x,g.tap.mid.y)){lp.rcT=Date.now();lp.block=true;setTimeout(()=>{lp.block=false},400)}
+  }
+},{passive:false});
 document.addEventListener('pointerdown',e=>{
   if(e.pointerType==='mouse'||!inMount(e.target))return;
   tch.set(e.pointerId,{x:e.clientX,y:e.clientY});tmoved=false;
