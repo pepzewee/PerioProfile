@@ -136,6 +136,7 @@ table.pl input,table.pl select{padding:4px 6px}
 .mkbar.show{display:flex}.mkbar button{background:#1b2a30;color:#eef;border:1px solid #34464e;border-radius:9px;min-width:40px;height:38px;font-size:18px;padding:0 8px;cursor:pointer;flex:none}
 .mkbar button.on{background:#0f9488;border-color:#14b8a6}.mkbar button.sw{width:28px;min-width:28px;height:28px;border-radius:50%;border:2px solid #fff4;padding:0}.mkbar button.sw.on{border-color:#fff;box-shadow:0 0 0 2px #14b8a6}
 .mkbar .sep{width:1px;height:26px;background:#334;flex:none}
+#mount img{-webkit-touch-callout:none;-webkit-user-drag:none;user-select:none;-webkit-user-select:none}
 #cropper input[type=range]{accent-color:#14b8a6}#cropper .vbar b{font-size:14px!important}#cropper .vbar .muted,#cropper #cinfo{font-size:11px!important}#cropper .cbar,#cropper .vbar{font-size:12px!important;padding:4px 10px!important}#cropper .btn{font-size:12px!important}#cropper .btn.ib,#cropper .cbar .btn{padding:2px 8px!important;min-height:26px!important}#cropper .cl{font-size:10px!important}#cropper input[type=number]{height:26px;font-size:12px;width:52px}#cropper .cdock{gap:12px;padding:4px 10px 8px}#cropper .cdock canvas{height:46px}#cropper .cdock .dk{width:34px;height:34px;font-size:17px!important}#cropper .cdock .dkr{padding:4px 12px!important}#cropper .btn{background:#26363d;color:#fff!important;border:1px solid #5a7580}#cropper .btn:hover{background:#31444d}#cropper .btn.on{background:#0f9488;border-color:#5eead4;color:#fff!important}#cropper .btn.pri{background:#14b8a6;border-color:#14b8a6;color:#04201d!important;font-weight:600}#cropper input[type=number]{background:#10181c;color:#fff;border:1px solid #5a7580;border-radius:6px;padding:4px 6px}
 .cbar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:8px 14px;color:#cfe3e8;font-size:13px}.cbar .btn.on{background:#0f766e;color:#fff}.cstage{flex:1;display:flex;align-items:center;justify-content:center;min-height:0;padding:6px}
 .cwrap .fb img{position:absolute;left:50%;top:50%;object-fit:contain;transform-origin:center}
@@ -715,7 +716,8 @@ document.addEventListener('keydown',e=>{
 function setSaved(t){const e=$('#sv');if(e)e.textContent=t}
 async function getImgHQ(id){let v=await DB.get('img',id+'~o');if(!v&&typeof GD!=='undefined'&&GD.fetchImg){v=await GD.fetchImg(id+'~o');delete imgMem[id+'~o']}return v||await getImg(id)}
 async function getImg(id){if(imgMem[id])return imgMem[id];let v=await DB.get('img',id);if(!v&&typeof GD!=='undefined'&&GD.fetchImg)v=await GD.fetchImg(id);if(v)imgMem[id]=v;return v}
-function hydrate(root=document){$$('img[data-img]',root).forEach(async el=>{if(el.dataset.done===el.dataset.img)return;const u=await getImg(el.dataset.img);if(u&&el.isConnected){el.src=u;el.dataset.done=el.dataset.img}})}
+function hydrate(root=document){try{if(matchMedia('(pointer:coarse)').matches)$$('img[draggable=true]',root).forEach(i=>{i.draggable=false})}catch(_){}
+  $$('img[data-img]',root).forEach(async el=>{if(el.dataset.done===el.dataset.img)return;const u=await getImg(el.dataset.img);if(u&&el.isConnected){el.src=u;el.dataset.done=el.dataset.img}})}
 
 /* ============ domain constants ============ */
 const UP=[18,17,16,15,14,13,12,11,21,22,23,24,25,26,27,28];
@@ -1466,8 +1468,25 @@ document.addEventListener('wheel',e=>{
 /* touch: pinch to zoom the mount (spreading fingers in the normal view opens full screen), drag with one finger to move around while zoomed */
 const tch=new Map();let pinch=null,tpan=null,tmoved=false;
 const inMount=t=>t&&t.closest&&(t.closest('#mount')||(ui.full&&t.closest('#mwrap')&&!t.closest('button,input,select,textarea,a,.ov,#adj,#xbar,.zbadge')));
-document.addEventListener('gesturestart',e=>{if(ui.full||(e.target.closest&&e.target.closest('#mount')))e.preventDefault()},{passive:false});
-document.addEventListener('gesturechange',e=>{if(ui.full)e.preventDefault()},{passive:false});
+let gz=null;
+document.addEventListener('gesturestart',e=>{
+  if(!(ui.full||(e.target.closest&&e.target.closest('#mount'))))return;
+  e.preventDefault();if($('.ov')||$('#viewer')||$('#cropper'))return;
+  const m=$('#mount');if(!m)return;const r=m.getBoundingClientRect(),cx=Number.isFinite(e.clientX)?e.clientX:innerWidth/2,cy=Number.isFinite(e.clientY)?e.clientY:innerHeight/2;
+  /* a two-finger "hold to move" that turned into a pinch: drop it */
+  try{lp.armed=false;if(lp.sl)lp.sl.classList.remove('armed');clearTimeout(lp.a);lp.a=null;lp.mid=null;clearTimeout(lp.t);lp.t=null}catch(_){}
+  gz={k:zoom.k,L:r.left-zoom.x,T:r.top-zoom.y,cx,cy,done:false,fit:Math.abs(zoom.k-1)<.05&&Math.hypot(zoom.x,zoom.y)<20};
+  gz.lx=(cx-gz.L-zoom.x)/zoom.k;gz.ly=(cy-gz.T-zoom.y)/zoom.k},{passive:false});
+document.addEventListener('gesturechange',e=>{
+  if(ui.full||gz)e.preventDefault();if(!gz)return;
+  if(!ui.full){if(!gz.done&&e.scale>1.25){gz.done=true;setFull(true)}return}
+  if(!gz.done&&gz.fit&&e.scale<.75){gz.done=true;zoomReset();setFull(false);return}
+  if(gz.done)return;
+  const k2=Math.max(.4,Math.min(8,gz.k*e.scale)),cx=Number.isFinite(e.clientX)?e.clientX:gz.cx,cy=Number.isFinite(e.clientY)?e.clientY:gz.cy;
+  zoom.k=k2;zoom.x=cx-gz.L-gz.lx*k2;zoom.y=cy-gz.T-gz.ly*k2;
+  if(Math.abs(k2-1)<.03&&Math.hypot(zoom.x,zoom.y)<20){zoom.k=1;zoom.x=0;zoom.y=0}
+  applyZoom()},{passive:false});
+document.addEventListener('gestureend',e=>{if(gz)e.preventDefault();gz=null},{passive:false});
 document.addEventListener('pointerdown',e=>{
   if(e.pointerType==='mouse'||!inMount(e.target))return;
   tch.set(e.pointerId,{x:e.clientX,y:e.clientY});tmoved=false;
@@ -1481,7 +1500,7 @@ document.addEventListener('pointerdown',e=>{
 },true);
 document.addEventListener('pointermove',e=>{
   if(!tch.has(e.pointerId))return;tch.set(e.pointerId,{x:e.clientX,y:e.clientY});
-  if(pinch&&tch.size>=2&&!lp.armed&&!lp.drag){
+  if(pinch&&tch.size>=2&&!lp.armed&&!lp.drag&&!gz){
     const [a,b]=[...tch.values()],d=Math.hypot(a.x-b.x,a.y-b.y),cx=(a.x+b.x)/2,cy=(a.y+b.y)/2;tmoved=true;
     if(!ui.full){if(!pinch.done&&d/pinch.d>1.25){pinch.done=true;setFull(true)}return}
     if(!pinch.done&&pinch.fit&&d/pinch.d<.75){pinch.done=true;zoomReset();setFull(false);return}
