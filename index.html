@@ -765,7 +765,7 @@ function header(){
 }
 
 /* ============ patient list ============ */
-let plv={sort:'name',dir:1,clinic:'',star:false,tags:[],sel:[]};
+let plv={sort:'edited',dir:-1,clinic:'',star:false,tags:[],sel:[]};
 const DEF_TAGS=['FGG','CTG','Root coverage','Regeneration','EMD','PAOO','EPL'];
 const tagList=()=>S.tags||(S.tags=DEF_TAGS.slice());
 const ptags=p=>p.tags||[];
