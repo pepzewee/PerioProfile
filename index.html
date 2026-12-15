@@ -1069,7 +1069,18 @@ function applyLayout(p,m,patch){
   applyLayoutNow(p,m,patch);
 }
 function rerender(){if(ui.full){ui.stale=true;refreshMount();fitMount()}else renderTab()}
-function changeGrid(p,k,v){const m=curMount(p);if(!m)return;v=Math.max(1,Math.min(k==='cols'?10:8,Math.round(v)||1));if(m[k]===v){rerender();return}return applyLayout(p,m,{[k]:v})}
+function changeGrid(p,k,v){
+  const m=curMount(p);if(!m)return;v=Math.max(1,Math.min(k==='cols'?10:8,Math.round(v)||1));if(m[k]===v){rerender();return}
+  if(k==='cols'&&m.tpl==='custom'&&!freeT(m)){
+    const oc=m.cols||3,rows=m.rows,keep={},lab={},over=[];
+    Object.keys(m.slots).map(Number).sort((a,b)=>a-b).forEach(i=>{const r=Math.floor(i/oc),c=i%oc;if(c<v&&r<rows)keep[r*v+c]=m.slots[i];else over.push(m.slots[i])});
+    if(m.labels)Object.keys(m.labels).forEach(i=>{const r=Math.floor(i/oc),c=i%oc;if(c<v&&r<rows)lab[r*v+c]=m.labels[i]});
+    const free=[];for(let i=0;i<v*rows;i++)if(!keep[i])free.push(i);
+    if(over.length<=free.length){
+      over.forEach((sl,j)=>{keep[free[j]]=sl});m.slots=keep;if(m.labels)m.labels=lab;m.cols=v;ui.sel=[];save();rerender();
+      if(over.length)toast(over.length+' '+FW()+(over.length>1?'s':'')+' from the removed column moved to free frames');return}
+  }
+  return applyLayout(p,m,{[k]:v})}
 function changeTemplate(p,tpl){const m=curMount(p);if(!m||m.tpl===tpl||!TPL[tpl])return;return applyLayout(p,m,{tpl})}
 function slotLabelOf(m,i){return (m.slots[i]&&m.slots[i].label)||(m.labels&&m.labels[i])||'';if(m.labels&&m.labels[i]!=null)return m.labels[i];const d=layout(m).flat()[i];return d?d.l:''}
 const SEL=()=>ui.sel||(ui.sel=[]);
