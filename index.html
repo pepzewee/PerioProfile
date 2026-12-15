@@ -1397,7 +1397,7 @@ function lpMove(x,y){
   if(to&&$('#mount')&&$('#mount').contains(to)&&+to.dataset.slot!==d.from)to.classList.add('over');
 }
 lp.pts=new Map();lp.mid=null;
-const lpMid=()=>{const v=[...lp.pts.values()];return{x:(v[0].x+v[1].x)/2,y:(v[0].y+v[1].y)/2,d:Math.hypot(v[0].x-v[1].x,v[0].y-v[1].y)}};
+const lpMid=()=>{const v=[...lp.pts.values()],n=v.length;return{x:v.reduce((a,q)=>a+q.x,0)/n,y:v.reduce((a,q)=>a+q.y,0)/n,d:Math.hypot(v[0].x-v[1].x,v[0].y-v[1].y)}};
 document.addEventListener('pointerdown',e=>{
   if(e.pointerType==='mouse'||!e.target.closest)return;
   const sl=e.target.closest('.slot');
@@ -1408,8 +1408,11 @@ document.addEventListener('pointerdown',e=>{
     lp.t=setTimeout(()=>{if(slotMenu(sl,lp.x,lp.y)){lp.block=true;try{navigator.vibrate&&navigator.vibrate(15)}catch(_){}}},520);
   }else if(lp.pts.size===2&&lp.sl&&!lp.drag){
     clearTimeout(lp.t);lp.t=null;
-    if(lp.sl.querySelector('img')){lp.mid=lpMid();
-      lp.a=setTimeout(()=>{lp.armed=true;lp.sl.classList.add('armed');try{navigator.vibrate&&navigator.vibrate(12)}catch(_){}},250)}
+    if(lp.sl.querySelector('img'))lp.mid=lpMid();
+  }else if(lp.pts.size===3&&lp.sl&&!lp.drag){
+    clearTimeout(lp.t);lp.t=null;
+    if(lp.sl.querySelector('img')){lp.mid=lpMid();lp.armed=true;lp.sl.classList.add('armed');try{navigator.vibrate&&navigator.vibrate(12)}catch(_){}}
+    else lp.mid=null;
   }
 },true);
 document.addEventListener('pointermove',e=>{
@@ -1418,14 +1421,13 @@ document.addEventListener('pointermove',e=>{
   if(lp.pts.size>=2&&lp.sl){
     const m=lpMid();
     if(lp.drag){e.preventDefault();lpMove(m.x,m.y);return}
-    if(lp.armed&&lp.mid&&Math.abs(m.d-lp.mid.d)>14){lp.armed=false;lp.sl.classList.remove('armed');clearTimeout(lp.a);lp.a=null;lp.mid=null}
-    else if(lp.armed){if(Math.hypot(m.x-lp.mid.x,m.y-lp.mid.y)>10){lp.x=m.x;lp.y=m.y;lpStart()}}
+    if(lp.armed&&lp.mid){if(Math.hypot(m.x-lp.mid.x,m.y-lp.mid.y)>10){lp.x=m.x;lp.y=m.y;lpStart()}}
     else if(lp.mid&&(Math.abs(m.d-lp.mid.d)>18||Math.hypot(m.x-lp.mid.x,m.y-lp.mid.y)>14)){clearTimeout(lp.a);lp.a=null;lp.mid=null}
   }else if(lp.sl&&Math.hypot(e.clientX-lp.x,e.clientY-lp.y)>12){clearTimeout(lp.t);lp.t=null}
 },true);
 document.addEventListener('pointerup',e=>{
   if(!lp.pts.has(e.pointerId))return;
-  const rc=lp.pts.size===2&&!lp.drag&&lp.mid&&lp.sl?{sl:lp.sl,m:lpMid()}:null;
+  const rc=lp.pts.size===2&&!lp.drag&&!lp.armed&&lp.mid&&lp.sl?{sl:lp.sl,m:lpMid()}:null;
   lp.pts.delete(e.pointerId);
   if(rc){clearTimeout(lp.t);clearTimeout(lp.a);lp.t=lp.a=null;rc.sl.classList.remove('armed');lp.armed=false;lp.mid=null;
     if(Date.now()-(lp.rcT||0)>600&&slotMenu(rc.sl,rc.m.x,rc.m.y)){lp.rcT=Date.now();lp.block=true;try{navigator.vibrate&&navigator.vibrate(10)}catch(_){}}return}
@@ -1471,12 +1473,12 @@ const inMount=t=>t&&t.closest&&(t.closest('#mount')||(ui.full&&t.closest('#mwrap
 let gz=null;
 document.addEventListener('gesturestart',e=>{
   if(!(ui.full||(e.target.closest&&e.target.closest('#mount'))))return;
-  e.preventDefault();if($('.ov')||$('#viewer')||$('#cropper'))return;
+  e.preventDefault();if($('.ov')||$('#viewer')||$('#cropper')||lp.pts.size>=3)return;
   const m=$('#mount');if(!m)return;const r=m.getBoundingClientRect(),cx=Number.isFinite(e.clientX)?e.clientX:innerWidth/2,cy=Number.isFinite(e.clientY)?e.clientY:innerHeight/2;
   gz={tap:{sl:lp.sl,mid:(lp.pts.size===2&&lp.sl&&!lp.drag)?lpMid():null,t:Date.now()},moved:false,k:zoom.k,L:r.left-zoom.x,T:r.top-zoom.y,cx,cy,done:false,fit:Math.abs(zoom.k-1)<.05&&Math.hypot(zoom.x,zoom.y)<20};
   gz.lx=(cx-gz.L-zoom.x)/zoom.k;gz.ly=(cy-gz.T-zoom.y)/zoom.k},{passive:false});
 document.addEventListener('gesturechange',e=>{
-  if(ui.full||gz)e.preventDefault();if(!gz)return;
+  if(ui.full||gz)e.preventDefault();if(!gz||lp.armed||lp.drag)return;
   if(!gz.moved){if(Math.abs(e.scale-1)<.08)return;gz.moved=true;
     /* a two-finger tap/hold that turned into a real pinch: drop it */
     try{lp.armed=false;if(lp.sl)lp.sl.classList.remove('armed');clearTimeout(lp.a);lp.a=null;lp.mid=null;clearTimeout(lp.t);lp.t=null}catch(_){}}
