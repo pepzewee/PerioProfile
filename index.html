@@ -598,15 +598,16 @@ const ANN_COLORS=['#ff3b30','#ffd60a','#34c759','#0ac8ff','#ffffff','#111111'];
 const annHead=(x1,y1,x2,y2,lw)=>{const a=Math.atan2(y2-y1,x2-x1),L=Math.max(lw*4.5,12),sp=.45;return `${x2},${y2} ${x2-L*Math.cos(a-sp)},${y2-L*Math.sin(a-sp)} ${x2-L*Math.cos(a+sp)},${y2-L*Math.sin(a+sp)}`};
 let annUidN=0;
 const annD=(a,X,Y)=>a.p.map((q,j)=>(j?'L':'M')+X(q[0])+' '+Y(q[1])).join('')+(a.p.length===1?'l0.1 0':'');
-function annInner(s,H1,hit,noBlur){
+const blurMem={};
+function annInner(s,H1,hit,noBlur,noMask){
   const list=s&&s.ann;if(!list||!list.length)return '';
   const r=rotOf(s),swp=r%180!==0,cx=s.flip?-1:1,cy=s.flipv?-1:1,tx=swp?cy:cx,ty=swp?cx:cy;  /* keep text readable when the picture is mirrored */
   const X=v=>(v*1000).toFixed(2),Y=v=>(v*H1).toFixed(2);
-  /* blur brush: a blurred copy of the picture shown only under the brushed strokes (mirrored padding so the edges blur too) */
+  /* blur brush: a pre-blurred small copy of the picture (made once per photo) shown only under the brushed strokes; the eraser brush paints black into the same mask */
   let pre='';
-  if(!noBlur&&s.img){const bl=list.filter(a=>a.k==='blur'&&!a.live&&a.p&&a.p.length);
-    if(bl.length){const u='bl'+(++annUidN)+'x',I='#'+u+'i',H=H1.toFixed(2),T=[['',''],['translate(2000 0) scale(-1 1)',''],['scale(-1 1)',''],[`translate(0 ${(2*H1).toFixed(2)}) scale(1 -1)`,''],['scale(1 -1)',''],[`translate(2000 ${(2*H1).toFixed(2)}) scale(-1 -1)`,''],[`translate(0 ${(2*H1).toFixed(2)}) scale(-1 -1)`,''],['translate(2000 0) scale(-1 -1)',''],['scale(-1 -1)','']];
-      pre=`<defs><image id="${u}i" data-img="${esc(s.img)}" x="0" y="0" width="1000" height="${H}" preserveAspectRatio="none"/><filter id="${u}f" filterUnits="userSpaceOnUse" x="-130" y="-130" width="1260" height="${(H1+260).toFixed(2)}"><feGaussianBlur stdDeviation="20"/></filter><mask id="${u}m" maskUnits="userSpaceOnUse" x="0" y="0" width="1000" height="${H}">${bl.map(a=>`<path d="${annD(a,X,Y)}" fill="none" stroke="#fff" stroke-width="${(+(a.w||.035)*1000).toFixed(2)}" stroke-linecap="round" stroke-linejoin="round"/>`).join('')}</mask></defs><g mask="url(#${u}m)"><g filter="url(#${u}f)">${T.map(q=>`<use href="${I}"${q[0]?` transform="${q[0]}"`:''}/>`).join('')}</g></g>`}}
+  const sq=list.filter(a=>(a.k==='blur'||a.k==='eraser')&&!a.live&&a.p&&a.p.length);
+  if(!noBlur&&s.img&&sq.some(a=>a.k==='blur')){const u='bl'+(++annUidN)+'x',H=H1.toFixed(2),bu=blurMem[s.img];
+    pre=`<defs><mask id="${u}m" maskUnits="userSpaceOnUse" x="0" y="0" width="1000" height="${H}">${sq.map(a=>`<path d="${annD(a,X,Y)}" fill="none" stroke="${a.k==='blur'?'#fff':'#000'}" stroke-width="${(+(a.w||.035)*1000).toFixed(2)}" stroke-linecap="round" stroke-linejoin="round"/>`).join('')}</mask></defs><image ${bu?`href="${bu}"`:`data-bimg="${esc(s.img)}"`} x="0" y="0" width="1000" height="${H}" preserveAspectRatio="none" mask="url(#${u}m)"/>`}
   return pre+list.map((a,i)=>{const c=a.c||'#ff3b30',lw=+(a.w||.005)*1000,st=`fill="none" stroke="${c}" stroke-width="${lw.toFixed(2)}" stroke-linecap="round" stroke-linejoin="round"`,
       hs=hit?`stroke="transparent" fill="none" stroke-width="${Math.max(lw,28)}" pointer-events="stroke"`:'';
     let shape='',h='';
@@ -616,8 +617,11 @@ function annInner(s,H1,hit,noBlur){
     else if(a.k==='ell'&&a.a){const[ex,ey,rx,ry]=a.a,g=`cx="${X(ex)}" cy="${Y(ey)}" rx="${X(rx)}" ry="${Y(ry)}"`;shape=`<ellipse ${g} ${st}/>`;if(hit)h=`<ellipse ${g} ${hs}/>`}
     else if(a.k==='rect'&&a.a){const[rx,ry,rw,rh]=a.a,g=`x="${X(rx)}" y="${Y(ry)}" width="${X(rw)}" height="${Y(rh)}"`;shape=`<rect ${g} ${st}/>`;if(hit)h=`<rect ${g} ${hs}/>`}
     else if(a.k==='blur'&&a.p&&a.p.length){const d=annD(a,X,Y);if(a.live)shape=`<path d="${d}" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="${lw.toFixed(2)}" stroke-linecap="round" stroke-linejoin="round"/>`;if(hit)h=`<path d="${d}" ${hs}/>`}
+    else if(a.k==='eraser'&&a.p&&a.p.length){const d=annD(a,X,Y);if(a.live)shape=`<path d="${d}" fill="none" stroke="rgba(255,90,90,.45)" stroke-width="${lw.toFixed(2)}" stroke-linecap="round" stroke-linejoin="round"/>`}
     else if(a.k==='text'&&a.a){const fs=(+(a.sz||.04))*1000;
       shape=`<text x="0" y="0" transform="translate(${X(a.a[0])} ${Y(a.a[1])}) scale(${tx} ${ty})" font-family="-apple-system,Helvetica,Arial,sans-serif" font-weight="600" font-size="${fs.toFixed(1)}" fill="${c}" stroke="${c==='#111111'?'#fff':'#000'}" stroke-width="${(fs*.07).toFixed(2)}" paint-order="stroke" stroke-linejoin="round"${hit?' pointer-events="all"':''}>${esc(a.t||'')}</text>`}
+    if(shape&&a.k!=='blur'&&a.k!=='eraser'&&!noMask){const ers=list.filter((e,j)=>e.k==='eraser'&&!e.live&&j>i&&e.p&&e.p.length);
+      if(ers.length){const u='er'+(++annUidN)+'x';shape=`<mask id="${u}" maskUnits="userSpaceOnUse" x="-100" y="-100" width="1200" height="${(H1+200).toFixed(2)}"><rect x="-100" y="-100" width="1200" height="${(H1+200).toFixed(2)}" fill="#fff"/>${ers.map(e=>`<path d="${annD(e,X,Y)}" fill="none" stroke="#000" stroke-width="${(+(e.w||.03)*1000).toFixed(2)}" stroke-linecap="round" stroke-linejoin="round"/>`).join('')}</mask><g mask="url(#${u})">${shape}</g>`}}
     return `<g data-ai="${i}">${shape}${h}</g>`}).join('');
 }
 const annStyle=(s,fk)=>imgStyle(s,fk).replace(/;?filter:.*$/,'');
@@ -625,20 +629,26 @@ function annSvgEl(s,meta,fk,id,hit){
   if(!s||!meta||!meta.w||!meta.h)return '';
   if(!id&&!(s.ann&&s.ann.length))return '';
   const H1=1000*meta.h/meta.w;
-  return `<svg class="annsvg"${id?` id="${id}"`:''} viewBox="0 0 1000 ${H1.toFixed(3)}" preserveAspectRatio="none" style="${annStyle(s,fk)}">${annInner(s,H1,hit)}</svg>`;
+  return `<svg class="annsvg"${id?` id="${id}"`:''} viewBox="0 0 1000 ${H1.toFixed(3)}" style="${annStyle(s,fk)}">${annInner(s,H1,hit)}</svg>`;
 }
-/* blurred picture clipped to the blur-brush strokes, same strength as on screen (sigma = 2% of the width) */
-async function annBlurCanvas(s,W,H,im){
-  const bl=(s.ann||[]).filter(a=>a.k==='blur'&&a.p&&a.p.length);if(!bl.length||!im)return null;
+/* small blurred copy of a picture (sigma = 2% of the width): made once per photo, cached; used on screen and in exports */
+function blurSmall(im,W,H){
   const wb=Math.min(W,260),hb=Math.max(1,Math.round(wb*H/W)),sm=document.createElement('canvas');sm.width=wb;sm.height=hb;
   const sx=sm.getContext('2d');try{sx.imageSmoothingQuality='high'}catch(e){}sx.drawImage(im,0,0,wb,hb);
   const id=sx.getImageData(0,0,wb,hb),r=Math.max(1,Math.round(wb*.02-.5));let b=id.data;for(let k=0;k<3;k++)b=boxBlurRGB(b,wb,hb,r);
-  for(let i=3;i<b.length;i+=4)b[i]=255;sx.putImageData(new ImageData(b,wb,hb),0,0);
-  const mw=Math.min(W,1600),mh=Math.max(1,Math.round(mw*H/W)),mc=document.createElement('canvas');mc.width=mw;mc.height=mh;
+  for(let i=3;i<b.length;i+=4)b[i]=255;sx.putImageData(new ImageData(b,wb,hb),0,0);return sm}
+async function getBlurImg(id){
+  if(blurMem[id])return blurMem[id];
+  const u=await getImg(id);if(!u)return null;
+  const im=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=u});
+  const c=blurSmall(im,im.naturalWidth,im.naturalHeight);return blurMem[id]=c.toDataURL('image/jpeg',.92)}
+async function annBlurCanvas(s,W,H,im){
+  const sq=(s.ann||[]).filter(a=>(a.k==='blur'||a.k==='eraser')&&a.p&&a.p.length);if(!sq.some(a=>a.k==='blur')||!im)return null;
+  const sm=blurSmall(im,W,H),mw=Math.min(W,1600),mh=Math.max(1,Math.round(mw*H/W)),mc=document.createElement('canvas');mc.width=mw;mc.height=mh;
   const mx=mc.getContext('2d');try{mx.imageSmoothingQuality='high'}catch(e){}mx.drawImage(sm,0,0,mw,mh);
   const kc=document.createElement('canvas');kc.width=mw;kc.height=mh;const kx=kc.getContext('2d');
   kx.strokeStyle='#fff';kx.fillStyle='#fff';kx.lineCap='round';kx.lineJoin='round';
-  bl.forEach(a=>{kx.lineWidth=(+(a.w||.035))*mw;kx.beginPath();a.p.forEach((q,j)=>j?kx.lineTo(q[0]*mw,q[1]*mh):kx.moveTo(q[0]*mw,q[1]*mh));if(a.p.length===1)kx.lineTo(a.p[0][0]*mw+.1,a.p[0][1]*mh);kx.stroke()});
+  sq.forEach(a=>{kx.globalCompositeOperation=a.k==='blur'?'source-over':'destination-out';kx.lineWidth=(+(a.w||.035))*mw;kx.beginPath();a.p.forEach((q,j)=>j?kx.lineTo(q[0]*mw,q[1]*mh):kx.moveTo(q[0]*mw,q[1]*mh));if(a.p.length===1)kx.lineTo(a.p[0][0]*mw+.1,a.p[0][1]*mh);kx.stroke()});
   mx.globalCompositeOperation='destination-in';mx.drawImage(kc,0,0);return mc}
 async function drawAnnCanvas(x,s,W,H,im){
   if(!s.ann||!s.ann.length)return;
@@ -747,6 +757,7 @@ function setSaved(t){const e=$('#sv');if(e)e.textContent=t}
 async function getImgHQ(id){let v=await DB.get('img',id+'~o');if(!v&&typeof GD!=='undefined'&&GD.fetchImg){v=await GD.fetchImg(id+'~o');delete imgMem[id+'~o']}return v||await getImg(id)}
 async function getImg(id){if(imgMem[id])return imgMem[id];let v=await DB.get('img',id);if(!v&&typeof GD!=='undefined'&&GD.fetchImg)v=await GD.fetchImg(id);if(v)imgMem[id]=v;return v}
 function hydrate(root=document){try{if(document.body.classList.contains('touchin'))$$('img[draggable=true]',root).forEach(i=>{i.draggable=false})}catch(_){}
+  $$('image[data-bimg]',root).forEach(async el=>{try{const u=await getBlurImg(el.dataset.bimg);if(u&&el.isConnected)el.setAttribute('href',u)}catch(_){}});
   $$('img[data-img],image[data-img]',root).forEach(async el=>{if(el.dataset.done===el.dataset.img)return;const u=await getImg(el.dataset.img);if(u&&el.isConnected){if(el.localName==='image')el.setAttribute('href',u);else el.src=u;el.dataset.done=el.dataset.img}})}
 
 /* ============ domain constants ============ */
@@ -2080,7 +2091,7 @@ function openCrop(idx){
 function openViewer(idx){
   const p=P(),m=curMount(p),s=m.slots[idx];if(!s)return;
   const d=document.createElement('div');d.className='ov dark';d.id='viewer';d.dataset.idx=idx;
-  d.innerHTML=`<div class="vbar"><b>${esc(slotLabelOf(m,idx)||(FW()==='photo'?'Photo':'Film'))} <span style="font-weight:400;opacity:.7;font-size:12px">${(()=>{const f=Object.keys(m.slots).map(Number).sort((a,b)=>a-b);return f.length>1?(f.indexOf(idx)+1)+' / '+f.length:''})()}</span></b><label>Brightness <input type="range" min="30" max="250" data-v="br" value="${s.br||100}"></label><label>Contrast <input type="range" min="30" max="300" data-v="ct" value="${s.ct||100}"></label><label>Unblur <input type="range" min="0" max="100" step="5" data-v="sh" value="${s.sh||0}"></label><label><input type="checkbox" data-v="inv" ${s.inv?'checked':''}> Invert</label><button class="btn" data-v="rot">↻</button><button class="btn" data-v="flip" title="Flip horizontally">⇋</button><button class="btn" data-v="flipv" title="Flip vertically">⇅</button><button class="btn" data-v="crop" title="Crop, zoom and rotate by degrees">✂ Crop</button><button class="btn" data-v="mark" id="mkbtn" title="Markup: draw, arrows, circles, text, blur">✎ Markup</button><button class="btn" id="annvis" title="Show / hide the marks">${ui.hideAnn?'🚫':'👁'}</button><button class="btn" data-v="save" title="Save this image to your device">💾 Save</button><button class="btn" data-v="zin">＋</button><button class="btn" data-v="zout">－</button><button class="btn" data-v="reset">Reset</button><div class="sp" style="flex:1"></div><button class="btn" data-v="close">Close ✕</button></div><div class="stage" id="stage"><div class="zoom" id="zoom"><img data-img="${s.img}" alt="">${annSvgEl(s,p.images.find(i=>i.id===s.img),null,'annv',true)}</div></div><div class="mkbar" id="mkbar"><button data-mk="pan" title="Move / zoom">✋</button><button data-mk="pen" title="Free-hand (finger or Apple Pencil)">✎</button><button data-mk="arrow" title="Arrow">➚</button><button data-mk="line" title="Line">╱</button><button data-mk="ell" title="Circle / oval">◯</button><button data-mk="rect" title="Box">▭</button><button data-mk="text" title="Text">T</button><button data-mk="blur" title="Blur brush: paint over a face or name to hide it">▒</button><button data-mk="erase" title="Tap a mark to delete it">⌫</button><span class="sep"></span>${ANN_COLORS.map((c,i)=>`<button class="sw" data-mk="c${i}" style="background:${c}" title="Colour"></button>`).join('')}<span class="sep"></span><button data-mk="w1" title="Thin">S</button><button data-mk="w2" title="Medium">M</button><button data-mk="w3" title="Thick">L</button><span class="sep"></span><button data-mk="undo" title="Undo last mark">↶</button><button data-mk="clear" title="Remove all marks">🗑</button></div>`;
+  d.innerHTML=`<div class="vbar"><b>${esc(slotLabelOf(m,idx)||(FW()==='photo'?'Photo':'Film'))} <span style="font-weight:400;opacity:.7;font-size:12px">${(()=>{const f=Object.keys(m.slots).map(Number).sort((a,b)=>a-b);return f.length>1?(f.indexOf(idx)+1)+' / '+f.length:''})()}</span></b><label>Brightness <input type="range" min="30" max="250" data-v="br" value="${s.br||100}"></label><label>Contrast <input type="range" min="30" max="300" data-v="ct" value="${s.ct||100}"></label><label>Unblur <input type="range" min="0" max="100" step="5" data-v="sh" value="${s.sh||0}"></label><label><input type="checkbox" data-v="inv" ${s.inv?'checked':''}> Invert</label><button class="btn" data-v="rot">↻</button><button class="btn" data-v="flip" title="Flip horizontally">⇋</button><button class="btn" data-v="flipv" title="Flip vertically">⇅</button><button class="btn" data-v="crop" title="Crop, zoom and rotate by degrees">✂ Crop</button><button class="btn" data-v="mark" id="mkbtn" title="Markup: draw, arrows, circles, text, blur">✎ Markup</button><button class="btn" id="annvis" title="Show / hide the marks">${ui.hideAnn?'🚫':'👁'}</button><button class="btn" data-v="save" title="Save this image to your device">💾 Save</button><button class="btn" data-v="zin">＋</button><button class="btn" data-v="zout">－</button><button class="btn" data-v="reset">Reset</button><div class="sp" style="flex:1"></div><button class="btn" data-v="close">Close ✕</button></div><div class="stage" id="stage"><div class="zoom" id="zoom"><img data-img="${s.img}" alt="">${annSvgEl(s,p.images.find(i=>i.id===s.img),null,'annv',true)}</div></div><div class="mkbar" id="mkbar"><button data-mk="pan" title="Move / zoom">✋</button><button data-mk="pen" title="Free-hand (finger or Apple Pencil)">✎</button><button data-mk="arrow" title="Arrow">➚</button><button data-mk="line" title="Line">╱</button><button data-mk="ell" title="Circle / oval">◯</button><button data-mk="rect" title="Box">▭</button><button data-mk="text" title="Text">T</button><button data-mk="blur" title="Blur brush: paint over a face or name to hide it">▒</button><button data-mk="eraser" title="Eraser brush: rub out part of a mark or of the blur">🧽</button><button data-mk="erase" title="Tap a whole mark to delete it">⌫</button><span class="sep"></span>${ANN_COLORS.map((c,i)=>`<button class="sw" data-mk="c${i}" style="background:${c}" title="Colour"></button>`).join('')}<span class="sep"></span><button data-mk="w1" title="Thin">S</button><button data-mk="w2" title="Medium">M</button><button data-mk="w3" title="Thick">L</button><span class="sep"></span><button data-mk="undo" title="Undo last mark">↶</button><button data-mk="clear" title="Remove all marks">🗑</button></div>`;
   host().appendChild(d);hydrate(d);
   const img=$('img',d),zoom=$('#zoom',d),stage=$('#stage',d);let z=1,tx=0,ty=0;getImgHQ(s.img).then(u=>{if(u&&img.isConnected&&img.src!==u)img.src=u}).catch(()=>{});
   const frameBox=()=>{const c=cropRect(s);if(!c){zoom.style.cssText='';return ''}
@@ -2106,7 +2117,7 @@ function openViewer(idx){
   stage.addEventListener('dblclick',()=>{if(!mk.on)closeViewer()});
   /* ---- markup ---- */
   const mk={on:false,tool:'pan',ci:0,wi:1,cur:null};
-  const meta0=p.images.find(i=>i.id===s.img),H1=meta0&&meta0.w?1000*meta0.h/meta0.w:750,WS=[.003,.006,.012],SZ=[.025,.04,.07],BW=[.02,.035,.06];
+  const meta0=p.images.find(i=>i.id===s.img),H1=meta0&&meta0.w?1000*meta0.h/meta0.w:750,WS=[.003,.006,.012],SZ=[.025,.04,.07],BW=[.02,.035,.06],ER=[.012,.03,.06],X1=v=>(v*1000).toFixed(2),Y1=v=>(v*H1).toFixed(2);
   const annRender=()=>{if(av){av.innerHTML=annInner(s,H1,true);hydrate(av)}};
   const mkDlg=html=>{const o=document.createElement('div');o.style.cssText='position:absolute;inset:0;z-index:20;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center';o.innerHTML='<div style="background:#fff;color:#111;border-radius:12px;padding:16px;width:min(92vw,360px)">'+html+'</div>';d.appendChild(o);return o};
   const mkUi=()=>{const b=$('#mkbar',d);b.classList.toggle('show',mk.on);$('#mkbtn',d).classList.toggle('pri',mk.on);
@@ -2117,14 +2128,16 @@ function openViewer(idx){
     if(t==='text'){mk.cur={k:'text',a:pt,c,sz:SZ[mk.wi],t:''};return}
     if(t==='pen')mk.cur={k:'pen',c,w,p:[pt]};
     else if(t==='blur')mk.cur={k:'blur',w:BW[mk.wi],p:[pt],live:true};
+    else if(t==='eraser')mk.cur={k:'eraser',w:ER[mk.wi],p:[pt],live:true};
     else if(t==='arrow'||t==='line')mk.cur={k:t,c,w,a:[pt[0],pt[1],pt[0],pt[1]]};
     else mk.cur={k:t,c,w,a:[pt[0],pt[1],0,0],o:pt};
     s.ann.push(mk.cur);annRender()};
   const mkMove=e=>{const a=mk.cur;if(!a||a.k==='none'||a.k==='text')return;const pt=mkPt(e);
-    if(a.k==='pen'||a.k==='blur'){const l=a.p[a.p.length-1];if(Math.hypot(pt[0]-l[0],(pt[1]-l[1])*H1/1000)>.002)a.p.push(pt)}
+    if(a.k==='pen'||a.k==='blur'||a.k==='eraser'){const l=a.p[a.p.length-1];if(Math.hypot(pt[0]-l[0],(pt[1]-l[1])*H1/1000)>.002)a.p.push(pt)}
     else if(a.k==='arrow'||a.k==='line'){a.a[2]=pt[0];a.a[3]=pt[1]}
     else if(a.k==='rect'){a.a=[Math.min(a.o[0],pt[0]),Math.min(a.o[1],pt[1]),Math.abs(pt[0]-a.o[0]),Math.abs(pt[1]-a.o[1])]}
     else if(a.k==='ell'){a.a=[(a.o[0]+pt[0])/2,(a.o[1]+pt[1])/2,Math.abs(pt[0]-a.o[0])/2,Math.abs(pt[1]-a.o[1])/2]}
+    if(a.p){const g=av.querySelector('g[data-ai="'+s.ann.indexOf(a)+'"]');if(g){const dd=annD(a,X1,Y1);g.querySelectorAll('path').forEach(pp=>pp.setAttribute('d',dd));return}}
     annRender()};
   const mkCancel=()=>{const a=mk.cur;if(!a)return;if(a.k!=='none'&&a.k!=='text'){const i=s.ann.indexOf(a);if(i>=0)s.ann.splice(i,1);annRender()}mk.cur=null};
   const mkEnd=()=>{const a=mk.cur;mk.cur=null;if(!a||a.k==='none')return;
@@ -2132,13 +2145,15 @@ function openViewer(idx){
       const inp=dd.querySelector('#mk-t'),go=()=>{const t=inp.value.trim();dd.remove();if(t){a.t=t;s.ann.push(a);annRender();save()}};dd.querySelector('[data-x="1"]').onclick=go;dd.querySelector('[data-x="0"]').onclick=()=>dd.remove();inp.onkeydown=ev=>{if(ev.key==='Enter')go();if(ev.key==='Escape'){ev.stopPropagation();dd.remove()}};setTimeout(()=>inp.focus(),50);return}
     const tiny=(a.k==='pen'&&a.p.length<2&&false)||((a.k==='arrow'||a.k==='line')&&Math.hypot(a.a[2]-a.a[0],a.a[3]-a.a[1])<.01)||((a.k==='rect'||a.k==='ell')&&(a.k==='rect'?a.a[2]+a.a[3]:a.a[2]+a.a[3])<.01);
     if(tiny){const i=s.ann.indexOf(a);if(i>=0)s.ann.splice(i,1);annRender();return}
-    delete a.o;delete a.live;save();if(a.k==='blur')annRender()};
+    delete a.o;delete a.live;save();
+    if(a.k==='blur'){if(blurMem[s.img])annRender();else getBlurImg(s.img).then(annRender,annRender)}else if(a.k==='eraser')annRender()};
   d.addEventListener('click',e=>{const b=e.target.closest('[data-mk]');if(!b)return;const k=b.dataset.mk;
     if(/^c\d$/.test(k))mk.ci=+k[1];else if(/^w\d$/.test(k))mk.wi=+k[1]-1;
     else if(k==='undo'){if(s.ann&&s.ann.length){s.ann.pop();annRender();save()}}
     else if(k==='clear'){if(s.ann&&s.ann.length){const dd=mkDlg(`<p style="margin:0 0 12px;font-size:16px">Remove all marks from this photo?</p><div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" data-x="0">Cancel</button><button class="btn danger fill" data-x="1">Remove</button></div>`);dd.querySelector('[data-x="0"]').onclick=()=>dd.remove();dd.querySelector('[data-x="1"]').onclick=()=>{dd.remove();s.ann=[];annRender();save()}}}
     else mk.tool=k;
-    if(/^(c\d|w\d)$/.test(k)||['pan','pen','arrow','line','ell','rect','text','blur','erase'].includes(k))showMarks();
+    if(k==='blur')getBlurImg(s.img).catch(()=>{});
+    if(/^(c\d|w\d)$/.test(k)||['pan','pen','arrow','line','ell','rect','text','blur','erase','eraser'].includes(k))showMarks();
     mkUi()});
   const showMarks=()=>{if(ui.hideAnn&&mk.on){ui.hideAnn=false;document.body.classList.remove('hideann');const b=$('#annvis',d);if(b)b.textContent='👁'}};
   d.addEventListener('click',e=>{if(e.target.closest('#annvis')){ui.hideAnn=!ui.hideAnn;document.body.classList.toggle('hideann',!!ui.hideAnn);$$('#annvis,[data-act=annvis]').forEach(b=>b.textContent=ui.hideAnn?(b.dataset.act?'🚫 Marks hidden':'🚫'):(b.dataset.act?'👁 Marks':'👁'));return}
