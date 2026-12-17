@@ -393,7 +393,9 @@ const stamp=()=>{const d=new Date(),z=n=>String(n).padStart(2,'0');return{day:d.
 async function snapshot(files,st,force){
   if(!st||!st.patients||!st.patients.length)return false;
   const {day,hm}=stamp();
-  if(!force&&files.some(f=>f.name.startsWith('backup_'+day+'_')))return false;
+  /* automatic backup: once a week (when the newest backup is 7 or more days old) */
+  if(!force){const last=files.map(f=>BK.exec(f.name)).filter(Boolean).map(m=>m[1]).sort().pop();
+    if(last){const days=(Date.parse(day+'T00:00:00')-Date.parse(last+'T00:00:00'))/864e5;if(days<7)return false}}
   const name='backup_'+day+'_'+hm+'_p'+st.patients.length+'.json';
   const id=await put(name,JSON.stringify({app:'PerioProfile',v:1,mod:Date.now(),state:st}));
   files.push({id,name});
@@ -403,7 +405,7 @@ async function snapshot(files,st,force){
 }
 async function bkShow(){
   const el=$('#gdbk');if(!el)return;
-  if(!on()){el.innerHTML='<span class="muted">Turn on Google Drive sync (☁) to get automatic daily backups.</span>';return}
+  if(!on()){el.innerHTML='<span class="muted">Turn on Google Drive sync (☁) to get automatic weekly backups.</span>';return}
   if(!valid()){el.innerHTML='<span class="muted">Sign in (tap ☁) to see your backups.</span>';return}
   el.innerHTML='<span class="muted">Loading backups…</span>';
   try{
@@ -2614,7 +2616,7 @@ function settingsModal(){GD.preload();
   <h3>Patient tags</h3><p class="muted" style="margin:0 0 6px">Tags (e.g. procedures or topics) can be ticked on each patient, several at once, and used to filter the patient list.</p><div id="tlist">${tagSetChips()}</div><div class="row" style="margin-top:6px"><input type="text" id="newtag" placeholder="Add a tag…" style="max-width:240px"><button class="btn" data-act="tag-add">Add</button><button class="btn" data-act="mg-tag">Rename / manage…</button></div>
   <h3>Offline file</h3><p class="muted" style="margin:0 0 8px">One .html file that contains the app and all your data. Copy it to another computer and open it in Chrome, Edge or Firefox — no internet or server needed. Edit there, then export again to carry changes back. (PDF export needs internet the first time it is used.)</p><div class="row"><button class="btn pri" data-act="exporthtml">Export offline .html</button>${document.getElementById('pp-embed')?'<button class="btn" data-act="loademb">Load data stored in this file</button>':''}</div>
   <h3>Google Drive sync</h3><p class="muted" style="margin:0 0 8px">Keeps your data in a private, hidden app folder in your own Google Drive, so your computer and iPad share the same patients. Changes upload automatically a few seconds after you edit. When you open the app on another device, tap the ☁ button in the top bar to download the latest.</p><div class="row"><button class="btn pri" data-act="gd-go">Connect / sync now</button><button class="btn" data-act="gd-off">Disconnect</button></div><p class="muted" id="gdst" style="margin:6px 0 0"></p><div id="gdq" style="margin:8px 0 0;font-size:14px"></div>
-  <h3>Automatic backups</h3><p class="muted" style="margin:0 0 8px">While Google Drive sync is on, a copy of all patient data is saved to Drive once a day (the last 20 are kept). Photos you delete stay on Drive for 30 days, so a backup can still bring them back.</p><div id="gdbk"></div>
+  <h3>Automatic backups</h3><p class="muted" style="margin:0 0 8px">While Google Drive sync is on, a copy of all patient data is saved to Drive once a week (the last 20 are kept). Photos you delete stay on Drive for 30 days, so a backup can still bring them back.</p><div id="gdbk"></div>
   <h3>Backup</h3><p class="muted" style="margin:0 0 8px">${storage==='idb'?'Data is stored only in this browser on this device — not on a server. Export a backup regularly (it includes radiograph images).':'Storage is unavailable in this view; export a backup before closing.'}</p>
   <div class="row"><button class="btn pri" data-act="export">Export backup</button><button class="btn" data-act="import">Import backup…</button><button class="btn" data-act="import-pt">Import patients from .html…</button><input type="file" id="bfile" accept=".json,application/json" hidden></div>
   <h3>Danger zone</h3><button class="btn danger" data-act="wipe">Delete all data</button>
